@@ -1,0 +1,4104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>30일, 은결과의 달리기 — 남북 교류 2D 러닝 인터랙티브 게임</title>
+  <style>
+:root {
+  --bg-page: #f4ede2;
+  --bg-frame: #231f20;
+  --surface: #fffbf4;
+  --surface-soft: #f7efe2;
+  --border: #dfd3c0;
+  --ink: #2b2623;
+  --ink-muted: #6c6258;
+  --coral: #e06d53;
+  --coral-dark: #b94e38;
+  --teal: #2bb6a8;
+  --teal-dark: #1d8a7e;
+  --amber: #e8943c;
+  --rose: #d95b7a;
+  --danger: #d94c4c;
+  --shadow-lg: 0 18px 48px rgba(45, 34, 24, 0.18);
+  --shadow-md: 0 8px 20px rgba(45, 34, 24, 0.14);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+  background: radial-gradient(circle at 20% 15%, #fbf5eb 0%, #ede2d0 100%);
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.hidden { display: none !important; }
+.game-shell {
+  position: relative;
+  width: min(980px, 100%);
+  aspect-ratio: 2 / 1;
+  min-height: 440px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #231f20;
+  box-shadow: var(--shadow-lg), 0 0 0 4px #e5d8c5;
+}
+#game-canvas { display: block; width: 100%; height: 100%; }
+.hud-top { position: absolute; top: 0; left: 0; right: 0; padding: 10px 14px; display: flex; flex-direction: column; gap: 7px; pointer-events: none; z-index: 10; }
+.hud-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.progress-card { flex: 1; background: rgba(255, 251, 244, 0.92); backdrop-filter: blur(6px); border: 1.5px solid rgba(185, 165, 138, 0.55); border-radius: 12px; padding: 6px 12px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08); }
+.progress-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.day-badge { font-size: 13px; font-weight: 800; color: var(--coral-dark); letter-spacing: -0.02em; }
+.stage-name { font-size: 12px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress-track { position: relative; height: 7px; background: #e9dfd0; border-radius: 999px; overflow: hidden; }
+.progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--teal) 0%, var(--amber) 55%, var(--coral) 100%); border-radius: 999px; transition: width 0.2s linear; }
+.hud-tools { display: flex; gap: 6px; pointer-events: auto; }
+.icon-btn { width: 38px; height: 38px; border-radius: 11px; border: 1.5px solid rgba(185, 165, 138, 0.6); background: rgba(255, 251, 244, 0.94); color: var(--ink); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1); transition: transform 0.12s ease, background 0.15s ease; }
+.icon-btn:hover { background: #fff; transform: translateY(-1px); }
+.icon-btn:active { transform: translateY(1px); }
+.gauges-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 560px; }
+.gauge-box { background: rgba(255, 251, 244, 0.9); backdrop-filter: blur(5px); border: 1.5px solid rgba(185, 165, 138, 0.5); border-radius: 10px; padding: 5px 9px; transition: border-color 0.2s, box-shadow 0.2s; }
+.gauge-box.low { border-color: var(--danger); box-shadow: 0 0 0 2px rgba(217, 76, 76, 0.28); animation: pulseWarn 0.9s infinite alternate; }
+@keyframes pulseWarn { from { background: rgba(255, 244, 244, 0.95); } to { background: rgba(255, 224, 224, 0.95); } }
+.gauge-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; margin-bottom: 3px; }
+.gauge-label { color: var(--ink); }
+.gauge-val { font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.gauge-track { height: 7px; background: #e6dfd4; border-radius: 999px; overflow: hidden; }
+.gauge-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease-out; }
+.fill-affection { background: linear-gradient(90deg, #f28482, #e0536b); }
+.fill-understanding { background: linear-gradient(90deg, #4cc9b8, #229c90); }
+.fill-stamina { background: linear-gradient(90deg, #f5b953, #e68a2e); }
+.hud-banners { display: flex; flex-direction: column; align-items: center; gap: 5px; margin-top: 2px; }
+.banner-pill { padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 800; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16); }
+.banner-event { background: var(--coral); color: #fff; animation: bouncePill 0.7s infinite alternate; }
+.banner-debuff { background: #3d4859; color: #f8fafc; }
+.banner-toast { background: rgba(35, 31, 32, 0.84); color: #fff8ec; font-weight: 700; }
+@keyframes bouncePill { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+.controls-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 14px 12px; display: flex; align-items: flex-end; justify-content: space-between; pointer-events: none; z-index: 12; }
+.controls-left, .controls-right { display: flex; align-items: flex-end; gap: 10px; pointer-events: auto; }
+.controls-right { flex-direction: column; align-items: flex-end; gap: 8px; }
+.action-row { display: flex; gap: 7px; }
+.btn-jump { width: 96px; height: 76px; border-radius: 18px; border: 2.5px solid #fff8ec; background: linear-gradient(180deg, #4b89c4 0%, #34689c 100%); color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 6px 0 #234970, 0 10px 18px rgba(0, 0, 0, 0.25); transition: transform 0.08s ease, box-shadow 0.08s ease; }
+.btn-jump:active { transform: translateY(4px); box-shadow: 0 2px 0 #234970, 0 4px 10px rgba(0, 0, 0, 0.2); }
+.btn-jump .btn-main { font-size: 16px; font-weight: 900; }
+.btn-jump .btn-sub { font-size: 10px; opacity: 0.88; font-weight: 600; }
+.btn-action { position: relative; width: 82px; height: 52px; border-radius: 13px; border: 2px solid rgba(255, 255, 255, 0.85); background: var(--surface); color: var(--ink); cursor: pointer; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-shadow: 0 4px 0 rgba(54, 44, 34, 0.35), 0 6px 12px rgba(0, 0, 0, 0.16); transition: transform 0.08s ease, opacity 0.15s ease; }
+.btn-action:active:not(.cooling) { transform: translateY(3px); }
+.btn-action.cooling { opacity: 0.78; cursor: default; }
+.btn-action.talk { border-color: var(--teal); }
+.btn-action.play { border-color: var(--rose); }
+.btn-action.rest { border-color: var(--amber); }
+.act-title { position: relative; z-index: 2; font-size: 12px; font-weight: 800; }
+.act-sub { position: relative; z-index: 2; font-size: 10px; color: var(--ink-muted); font-weight: 700; }
+.cd-overlay { position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: rgba(35, 31, 32, 0.3); z-index: 1; transition: height 0.08s linear; }
+.lock-overlay { position: absolute; inset: 0; background: rgba(45, 52, 66, 0.86); color: #fff; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; z-index: 3; }
+.btn-choice { position: relative; width: 260px; height: 52px; border-radius: 15px; border: 2px solid rgba(255, 255, 255, 0.5); background: rgba(65, 62, 66, 0.62); color: rgba(255, 255, 255, 0.7); cursor: not-allowed; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 900; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); transition: transform 0.12s ease, background 0.2s ease, color 0.2s ease; }
+.btn-choice.active { background: linear-gradient(180deg, #ef7a5c 0%, #d45238 100%); border-color: #fff6e6; color: #fff; cursor: pointer; box-shadow: 0 5px 0 #993520, 0 0 22px rgba(239, 122, 92, 0.7); animation: choicePulse 0.75s infinite alternate; }
+.btn-choice.active:active { transform: translateY(3px); }
+@keyframes choicePulse { from { transform: scale(1); } to { transform: scale(1.03); } }
+.choice-timer-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(0, 0, 0, 0.25); }
+.choice-timer-fill { height: 100%; width: 0%; background: #ffe066; }
+.overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(26, 22, 19, 0.56); backdrop-filter: blur(4px); z-index: 30; }
+.card-panel { width: min(520px, 100%); max-height: 92%; overflow-y: auto; background: var(--surface); border: 2px solid var(--border); border-radius: 20px; padding: 22px 24px; box-shadow: var(--shadow-lg); }
+.title-overlay { background: linear-gradient(180deg, rgba(28, 36, 48, 0.35) 0%, rgba(28, 22, 18, 0.62) 100%); backdrop-filter: blur(2px); }
+.title-card { width: min(560px, 100%); text-align: center; background: rgba(255, 251, 244, 0.95); border: 2px solid #e2d3bd; border-radius: 22px; padding: 24px 26px 20px; box-shadow: var(--shadow-lg); }
+.title-kicker { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; color: var(--teal-dark); margin-bottom: 6px; }
+.title-card h1 { font-size: 28px; font-weight: 900; letter-spacing: -0.03em; color: var(--ink); margin-bottom: 8px; }
+.title-desc { font-size: 13.5px; line-height: 1.6; color: var(--ink-muted); margin-bottom: 16px; word-break: keep-all; }
+.title-meta-row { display: flex; justify-content: center; gap: 14px; margin-bottom: 18px; }
+.meta-chip { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--ink); }
+.meta-chip strong { color: var(--coral-dark); margin-left: 4px; }
+.title-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.btn-primary { padding: 12px 26px; border-radius: 14px; border: none; background: linear-gradient(180deg, var(--coral) 0%, var(--coral-dark) 100%); color: #fff; font-size: 15px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #8f3523; transition: transform 0.1s ease; }
+.btn-primary:hover { filter: brightness(1.04); }
+.btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 #8f3523; }
+.btn-secondary { padding: 12px 20px; border-radius: 14px; border: 1.5px solid var(--border); background: #fff; color: var(--ink); font-size: 14px; font-weight: 800; cursor: pointer; transition: background 0.15s ease; }
+.btn-secondary:hover { background: var(--surface-soft); }
+.key-hints { margin-top: 14px; font-size: 11.5px; color: var(--ink-muted); }
+.choice-card { width: min(560px, 100%); }
+.choice-scene-title { font-size: 12.5px; font-weight: 800; color: var(--coral-dark); margin-bottom: 6px; }
+.choice-prompt { font-size: 15px; font-weight: 700; line-height: 1.6; color: var(--ink); white-space: pre-line; background: var(--surface-soft); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; border-left: 4px solid var(--teal); word-break: keep-all; }
+.choice-buttons { display: flex; flex-direction: column; gap: 9px; }
+.choice-option-btn { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 13px; border: 1.5px solid var(--border); background: #fff; color: var(--ink); font-size: 13.5px; font-weight: 700; cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.1s; word-break: keep-all; }
+.choice-option-btn:hover { border-color: var(--coral); background: #fff7f3; transform: translateX(3px); }
+.choice-key { flex-shrink: 0; width: 26px; height: 26px; border-radius: 8px; background: var(--coral); color: #fff; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.codex-panel { width: min(760px, 100%); max-height: 92%; display: flex; flex-direction: column; padding: 18px 20px; }
+.codex-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.codex-header h2 { font-size: 18px; font-weight: 900; }
+.codex-summary { font-size: 13px; font-weight: 800; color: var(--teal-dark); }
+.codex-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.tab-btn { padding: 6px 13px; border-radius: 999px; border: 1.5px solid var(--border); background: #fff; font-size: 12px; font-weight: 800; color: var(--ink-muted); cursor: pointer; }
+.tab-btn.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+.codex-grid { overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-right: 4px; }
+.codex-card { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border-radius: 13px; border: 1.5px solid var(--border); background: #fff; }
+.codex-card.locked { background: #f5f2ec; opacity: 0.78; }
+.codex-card canvas { flex-shrink: 0; }
+.codex-info { flex: 1; min-width: 0; }
+.codex-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
+.codex-name { font-size: 13.5px; font-weight: 900; }
+.codex-cat { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #ebe4d8; color: var(--ink-muted); }
+.codex-meaning { font-size: 12px; font-weight: 800; color: var(--coral-dark); margin-bottom: 3px; }
+.codex-desc { font-size: 11.5px; line-height: 1.45; color: var(--ink-muted); word-break: keep-all; }
+.codex-count { margin-top: 4px; font-size: 10.5px; font-weight: 700; color: #8c7f70; }
+.reminisce-skip { position: absolute; top: 14px; right: 16px; z-index: 25; }
+.epilogue-season-banner { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 7px 18px; border-radius: 999px; background: rgba(30, 24, 22, 0.78); color: #fff6e6; font-size: 13px; font-weight: 800; z-index: 24; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
+.ending-watch-bar { position: absolute; bottom: 16px; right: 16px; z-index: 25; }
+.ending-card { width: min(580px, 100%); text-align: center; }
+.ending-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; color: #fff; font-size: 11.5px; font-weight: 900; margin-bottom: 8px; }
+.ending-card h2 { font-size: 24px; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 8px; }
+.ending-quote { font-size: 14px; font-weight: 700; line-height: 1.55; color: var(--ink-muted); background: var(--surface-soft); padding: 10px 14px; border-radius: 12px; margin-bottom: 14px; word-break: keep-all; }
+.ending-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.e-stat { background: #fff; border: 1.5px solid var(--border); border-radius: 11px; padding: 8px 6px; }
+.e-stat-label { font-size: 11px; font-weight: 700; color: var(--ink-muted); }
+.e-stat-val { font-size: 16px; font-weight: 900; color: var(--ink); margin-top: 2px; }
+.ending-titles-box { text-align: left; margin-bottom: 16px; }
+.ending-titles-label { font-size: 12px; font-weight: 800; color: var(--ink-muted); margin-bottom: 6px; }
+.ending-titles-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 7px; }
+.title-badge { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 11px; border: 1.5px solid var(--border); background: #fff; }
+.title-badge.primary { border-color: var(--amber); background: #fff8eb; }
+.tb-icon { font-size: 18px; }
+.tb-name { font-size: 12.5px; font-weight: 900; color: var(--ink); }
+.tb-desc { font-size: 11px; color: var(--ink-muted); }
+.pause-card { width: min(360px, 100%); text-align: center; }
+.pause-card h2 { font-size: 20px; font-weight: 900; margin-bottom: 14px; }
+.pause-actions { display: flex; flex-direction: column; gap: 9px; }
+.footer-guide { margin-top: 10px; font-size: 12px; color: var(--ink-muted); text-align: center; max-width: 960px; word-break: keep-all; }
+@media (max-width: 720px) {
+  body { padding: 6px; }
+  .game-shell { aspect-ratio: 16 / 10; min-height: 360px; border-radius: 14px; }
+  .gauges-row { max-width: 100%; }
+  .btn-jump { width: 78px; height: 64px; }
+  .btn-action { width: 68px; height: 46px; }
+  .btn-choice { width: 218px; height: 44px; font-size: 12.5px; }
+  .codex-grid { grid-template-columns: 1fr; }
+  .ending-stats { grid-template-columns: repeat(2, 1fr); }
+}
+  </style>
+</head>
+<body>
+  <main class="game-shell" aria-label="30일, 은결과의 달리기 게임 화면">
+    <canvas id="game-canvas" width="960" height="480"></canvas>
+
+    <header id="hud-top" class="hud-top hidden">
+      <div class="hud-row">
+        <div class="progress-card">
+          <div class="progress-meta">
+            <span id="hud-day-text" class="day-badge">Day 1 / 30</span>
+            <span id="hud-stage-text" class="stage-name">1주차 · 어색한 첫 만남</span>
+          </div>
+          <div class="progress-track"><div id="hud-progress-fill" class="progress-fill"></div></div>
+        </div>
+        <div class="hud-tools">
+          <button id="btn-codex" class="icon-btn" type="button" title="은결의 문화어 수첩 (도감)" aria-label="문화어 수첩">📖</button>
+          <button id="btn-sound" class="icon-btn" type="button" title="소리 켜기/끄기" aria-label="소리 끄기">🔊</button>
+          <button id="btn-pause" class="icon-btn" type="button" title="일시정지 (P)" aria-label="일시정지">⏸</button>
+        </div>
+      </div>
+
+      <div class="gauges-row">
+        <div class="gauge-box">
+          <div class="gauge-head"><span class="gauge-label">♥ 호감도</span><span id="gauge-affection-val" class="gauge-val">45</span></div>
+          <div class="gauge-track"><div id="gauge-affection-fill" class="gauge-fill fill-affection" style="width: 45%"></div></div>
+        </div>
+        <div class="gauge-box">
+          <div class="gauge-head"><span class="gauge-label">📘 문화 이해도</span><span id="gauge-understanding-val" class="gauge-val">0%</span></div>
+          <div class="gauge-track"><div id="gauge-understanding-fill" class="gauge-fill fill-understanding" style="width: 0%"></div></div>
+        </div>
+        <div id="stamina-box" class="gauge-box">
+          <div class="gauge-head"><span class="gauge-label">☕ 마음의 여유</span><span id="gauge-stamina-val" class="gauge-val">100</span></div>
+          <div class="gauge-track"><div id="gauge-stamina-fill" class="gauge-fill fill-stamina" style="width: 100%"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-banners">
+        <div id="event-banner" class="banner-pill banner-event hidden">★ 이벤트 구간! [선택] 버튼을 누르세요 (E)</div>
+        <div id="debuff-banner" class="banner-pill banner-debuff hidden">☁ 어색한 침묵! [잠시 숨 고르기] 또는 음식 코인으로 여유를 회복하세요</div>
+        <div id="stage-toast" class="banner-pill banner-toast hidden"></div>
+      </div>
+    </header>
+
+    <section id="controls-bar" class="controls-bar hidden" aria-label="게임 조작 버튼">
+      <div class="controls-left">
+        <button id="btn-jump" class="btn-jump" type="button">
+          <span class="btn-main">점프</span>
+          <span class="btn-sub">2단 점프 · Space</span>
+        </button>
+      </div>
+      <div class="controls-right">
+        <div class="action-row">
+          <button id="btn-talk" class="btn-action talk" type="button" title="문화어 연습 (키: 1)">
+            <div id="cd-talk" class="cd-overlay"></div>
+            <div id="lock-talk" class="lock-overlay hidden">잠김</div>
+            <span class="act-title">말 걸기</span>
+            <span class="act-sub">문화어 [1]</span>
+          </button>
+          <button id="btn-play" class="btn-action play" type="button" title="배구·기타 함께 놀기 (키: 2)">
+            <div id="cd-play" class="cd-overlay"></div>
+            <span class="act-title">함께 놀기</span>
+            <span class="act-sub">호감↑ 여유↓ [2]</span>
+          </button>
+          <button id="btn-rest" class="btn-action rest" type="button" title="잠시 숨 고르기 (키: 3)">
+            <div id="cd-rest" class="cd-overlay"></div>
+            <span class="act-title">숨 고르기</span>
+            <span class="act-sub">여유 회복 [3]</span>
+          </button>
+        </div>
+        <button id="btn-choice" class="btn-choice" type="button" disabled>
+          <span>★ 선택 (Choice · E)</span>
+          <div class="choice-timer-bar"><div id="choice-timer-fill" class="choice-timer-fill"></div></div>
+        </button>
+      </div>
+    </section>
+
+    <div id="reminisce-skip" class="reminisce-skip hidden">
+      <button id="btn-skip-reminisce" class="btn-secondary" type="button">회상 건너뛰기 ⏭</button>
+    </div>
+    <div id="epilogue-season-banner" class="epilogue-season-banner hidden"></div>
+    <div id="ending-watch-bar" class="ending-watch-bar hidden">
+      <button id="btn-ending-show-card" class="btn-primary" type="button">결과 카드 다시 보기</button>
+    </div>
+
+    <div id="title-screen" class="overlay title-overlay">
+      <div class="title-card">
+        <div class="title-kicker">남북 청년 30일 교류 인터랙티브 러닝 게임</div>
+        <h1>30일, 은결과의 달리기</h1>
+        <p class="title-desc">
+          멈추지 않고 흘러가는 30일의 시간 속에서 점프로 북녘의 언어·음식·문화를 배우고,<br />
+          순간의 선택과 다정한 행동으로 <strong>리은결</strong>과의 거리를 좁혀 보세요.
+        </p>
+        <div class="title-meta-row">
+          <div class="meta-chip">은결의 문화어 수첩 <strong id="title-codex-count">0 / 18</strong></div>
+          <div class="meta-chip">해금한 엔딩 <strong id="title-ending-count">0 / 3</strong></div>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start" class="btn-primary" type="button">30일 여정 시작하기</button>
+          <button id="btn-title-codex" class="btn-secondary" type="button">📖 은결의 문화어 수첩</button>
+        </div>
+        <div class="key-hints">
+          조작: <strong>Space / ↑</strong> 점프(2단 가능) · <strong>E / Enter</strong> 이벤트 선택 · <strong>1 / 2 / 3</strong> 행동 버튼
+        </div>
+      </div>
+    </div>
+
+    <div id="choice-modal" class="overlay hidden">
+      <div class="card-panel choice-card">
+        <div id="choice-scene-title" class="choice-scene-title">1주차 이벤트</div>
+        <div id="choice-prompt" class="choice-prompt"></div>
+        <div id="choice-buttons" class="choice-buttons"></div>
+      </div>
+    </div>
+
+    <div id="pause-modal" class="overlay hidden">
+      <div class="card-panel pause-card">
+        <h2>잠시 멈춤</h2>
+        <div class="pause-actions">
+          <button id="btn-resume" class="btn-primary" type="button">계속 달리기</button>
+          <button id="btn-pause-codex" class="btn-secondary" type="button">📖 은결의 문화어 수첩 보기</button>
+          <button id="btn-restart-from-pause" class="btn-secondary" type="button">Day 1부터 다시 시작</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="codex-modal" class="overlay hidden">
+      <div class="card-panel codex-panel">
+        <div class="codex-header">
+          <div>
+            <h2>📖 은결의 문화어 수첩</h2>
+            <div id="codex-summary" class="codex-summary">수집률 0 / 18 (0%)</div>
+          </div>
+          <button id="btn-close-codex" class="btn-secondary" type="button">닫기</button>
+        </div>
+        <div id="codex-tabs" class="codex-tabs">
+          <button class="tab-btn active" type="button" data-cat="all">전체</button>
+          <button class="tab-btn" type="button" data-cat="dialect">문화어</button>
+          <button class="tab-btn" type="button" data-cat="food">음식</button>
+          <button class="tab-btn" type="button" data-cat="leisure">여가·명절</button>
+        </div>
+        <div id="codex-grid" class="codex-grid"></div>
+      </div>
+    </div>
+
+    <div id="ending-overlay" class="overlay hidden">
+      <div class="card-panel ending-card">
+        <div id="ending-badge" class="ending-badge">ENDING</div>
+        <h2 id="ending-title">엔딩 제목</h2>
+        <p id="ending-quote" class="ending-quote"></p>
+        <div class="ending-stats">
+          <div class="e-stat"><div class="e-stat-label">최종 호감도</div><div id="ending-stat-affection" class="e-stat-val">0점</div></div>
+          <div class="e-stat"><div class="e-stat-label">문화 이해도</div><div id="ending-stat-understanding" class="e-stat-val">0%</div></div>
+          <div class="e-stat"><div class="e-stat-label">수집 코인</div><div id="ending-stat-coins" class="e-stat-val">0개</div></div>
+          <div class="e-stat"><div class="e-stat-label">장애물 피격</div><div id="ending-stat-hits" class="e-stat-val">0회</div></div>
+        </div>
+        <div class="ending-titles-box">
+          <div class="ending-titles-label">획득한 엔딩 칭호 카드</div>
+          <div id="ending-titles-list" class="ending-titles-list"></div>
+        </div>
+        <div class="title-actions">
+          <button id="btn-ending-retry" class="btn-primary" type="button">다시 달리기</button>
+          <button id="btn-ending-codex" class="btn-secondary" type="button">📖 문화어 수첩</button>
+          <button id="btn-ending-watch" class="btn-secondary" type="button">엔딩 장면 감상</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer-guide">
+    호감도가 높을수록 은결이 나란히 웃으며 뛰고, 낮아지면 저만치 떨어져 걷습니다. 진엔딩 조건: 호감도 80점 이상 &amp; 문화 이해도 70% 이상
+  </footer>
+
+  <script>
+/**
+ * 30일, 은결과의 달리기 (30 Days with Eungyeol)
+ * 게임 데이터: 코인(도감), 장애물, 주차별 스테이지, 분기 이벤트, 말 걸기 대사, 엔딩, 칭호
+ */
+window.EungyeolGame = window.EungyeolGame || {};
+
+window.EungyeolGame.DATA = (function () {
+  const TOTAL_DAYS = 30;
+  // 1일당 약 5.8초 => 총 30일 약 174초 (선택지/연출 포함 약 3~3.5분 플레이)
+  const SECONDS_PER_DAY = 5.8;
+
+  const CATEGORIES = {
+    dialect: { id: 'dialect', label: '문화어', color: '#2bb6a8', bg: '#e3f7f4', icon: '💬' },
+    food: { id: 'food', label: '음식', color: '#e8823c', bg: '#fff1e5', icon: '🍜' },
+    leisure: { id: 'leisure', label: '여가·명절', color: '#d95b7a', bg: '#fdebf0', icon: '🎸' }
+  };
+
+  // 18종 도감 코인 (단일 회차에 전부 먹기 어렵게 경로/주차 분산 배치)
+  const COINS = [
+    // === 문화어 코인 (7종) ===
+    {
+      id: 'ice_cream',
+      name: '얼음보숭이',
+      meaning: '아이스크림',
+      bubble: '얼음보숭이 = 아이스크림!',
+      desc: '하얗고 보송보송한 눈꽃 모양에서 유래한 북한의 사랑스러운 순우리말 표현이에요.',
+      category: 'dialect',
+      weeks: [1, 5],
+      affection: 2,
+      understanding: 5,
+      stamina: 0,
+      sprite: 'icecream'
+    },
+    {
+      id: 'handphone',
+      name: '손전화',
+      meaning: '휴대전화',
+      bubble: '손전화 = 휴대전화!',
+      desc: '손에 들고 다니는 전화기라는 뜻. "손전화기"라고도 부릅니다.',
+      category: 'dialect',
+      weeks: [1, 3, 5],
+      affection: 1.5,
+      understanding: 5,
+      stamina: 0,
+      sprite: 'phone'
+    },
+    {
+      id: 'donut',
+      name: '가락지빵',
+      meaning: '도넛',
+      bubble: '가락지빵 = 도넛!',
+      desc: '반지(가락지)처럼 가운데 구멍이 뚫린 동그란 모양에서 붙은 이름이에요.',
+      category: 'dialect',
+      weeks: [1, 2, 5],
+      affection: 1.5,
+      understanding: 5,
+      stamina: 2,
+      sprite: 'donut'
+    },
+    {
+      id: 'diet',
+      name: '살까기',
+      meaning: '다이어트',
+      bubble: '살까기 = 다이어트!',
+      desc: '몸무게를 줄이고 체중을 감량하는 것을 직관적인 우리말로 "살까기"라고 해요.',
+      category: 'dialect',
+      weeks: [1, 3, 5],
+      affection: 1.5,
+      understanding: 5,
+      stamina: 0,
+      sprite: 'scale'
+    },
+    {
+      id: 'danmul',
+      name: '단물',
+      meaning: '음료수·주스',
+      bubble: '단물 = 과일 음료수!',
+      desc: '달콤한 과일 주스나 탄산음료를 통틀어 "과일단물" 혹은 "단물"이라고 불러요.',
+      category: 'dialect',
+      weeks: [1, 2, 5],
+      affection: 1.5,
+      understanding: 5,
+      stamina: 3,
+      sprite: 'drink'
+    },
+    {
+      id: 'gwakbap',
+      name: '곽밥',
+      meaning: '도시락',
+      bubble: '곽밥 = 도시락!',
+      desc: '네모난 통(곽)에 담아 싸 다니는 밥이라는 뜻으로, 소풍이나 출근길에 챙기는 도시락이에요.',
+      category: 'dialect',
+      weeks: [1, 2, 5],
+      affection: 1.5,
+      understanding: 5,
+      stamina: 2,
+      sprite: 'lunchbox'
+    },
+    {
+      id: 'dongmu',
+      name: '동무',
+      meaning: '친한 친구·벗',
+      bubble: '동무 = 다정한 친구!',
+      desc: '원래 우리말에서 어깨를 나란히 하고 함께 걷는 다정한 친구를 부르던 말이에요.',
+      category: 'dialect',
+      weeks: [1, 4, 5],
+      affection: 2.5,
+      understanding: 5,
+      stamina: 0,
+      sprite: 'badge'
+    },
+
+    // === 음식 코인 (5종) ===
+    {
+      id: 'naengmyeon',
+      name: '평양냉면',
+      meaning: '면에 식초를 쳐 먹는 메밀 냉면',
+      bubble: '평양냉면! 식초는 면 위에 톡!',
+      desc: '북한에서는 육수보다 메밀면 위에 직접 식초를 살짝 뿌려 향을 살려 먹는 방식을 즐겨요.',
+      category: 'food',
+      weeks: [2, 5],
+      affection: 2.5,
+      understanding: 5,
+      stamina: 14,
+      sprite: 'noodle'
+    },
+    {
+      id: 'dububap',
+      name: '두부밥',
+      meaning: '튀긴 두부 속에 밥을 채운 음식',
+      bubble: '두부밥 = 고소한 두부 주머니 밥!',
+      desc: '노릇하게 지진 삼각형 두부 속을 갈라 밥을 넣고 매콤한 양념장을 발라 먹는 인기 길거리 음식이에요.',
+      category: 'food',
+      weeks: [2, 5],
+      affection: 2.5,
+      understanding: 5,
+      stamina: 14,
+      sprite: 'tofu'
+    },
+    {
+      id: 'injogogi',
+      name: '인조고기밥',
+      meaning: '콩 단백질 껍질에 밥을 만 음식',
+      bubble: '인조고기밥 = 쫄깃한 콩고기 쌈밥!',
+      desc: '콩기름을 짜고 남은 대두박을 쫄깃하게 가공한 인조고기에 밥을 돌돌 말아 양념해 먹어요.',
+      category: 'food',
+      weeks: [2, 5],
+      affection: 2.5,
+      understanding: 5,
+      stamina: 14,
+      sprite: 'roll'
+    },
+    {
+      id: 'corn_noodle',
+      name: '옥수수국수',
+      meaning: '강냉이로 뽑은 쫄깃한 국수',
+      bubble: '옥수수국수 = 구수한 강냉이 면!',
+      desc: '옥수수 가루로 반죽해 특유의 구수하고 탱글한 식감이 살아 있는 북녘의 소울푸드예요.',
+      category: 'food',
+      weeks: [2, 4, 5],
+      affection: 2,
+      understanding: 5,
+      stamina: 12,
+      sprite: 'corn'
+    },
+    {
+      id: 'potato_noodle',
+      name: '감자농마국수',
+      meaning: '감자 전분(농마)으로 만든 면',
+      bubble: '감자농마국수 = 탱글한 감자 전분면!',
+      desc: '량강도 등 감자가 많이 나는 지역에서 사랑받는 투명하고 쫀득한 국수 요리예요.',
+      category: 'food',
+      weeks: [2, 5],
+      affection: 2,
+      understanding: 5,
+      stamina: 12,
+      sprite: 'potato'
+    },
+
+    // === 여가·명절 코인 (6종) ===
+    {
+      id: 'volleyball',
+      name: '배구공',
+      meaning: '북한의 대표 인기 생활 스포츠',
+      bubble: '배구공! 한 판 붙어볼래요?',
+      desc: '학교 마당이나 동네 공터마다 네트가 있을 만큼 남녀노소 함께 즐기는 대표 여가 스포츠예요.',
+      category: 'leisure',
+      weeks: [3, 5],
+      affection: 4.5,
+      understanding: 5,
+      stamina: 2,
+      sprite: 'volleyball'
+    },
+    {
+      id: 'guitar',
+      name: '통기타',
+      meaning: '저녁 마당을 채우는 어쿠스틱 선율',
+      bubble: '통기타! 같이 노래 불러요 ♪',
+      desc: '주말 저녁 숙소 마당이나 강변에 둘러앉아 통기타 반주에 맞춰 노래를 부르며 친해져요.',
+      category: 'leisure',
+      weeks: [3, 5],
+      affection: 4.5,
+      understanding: 5,
+      stamina: 3,
+      sprite: 'guitar'
+    },
+    {
+      id: 'yut',
+      name: '윷가락',
+      meaning: '명절마다 웃음꽃 피우는 전통 윷놀이',
+      bubble: '윷가락! 모 아니면 도!',
+      desc: '설과 추석이면 가족과 이웃이 둥글게 모여 윷을 던지며 남북 구분 없이 하나가 되는 놀이예요.',
+      category: 'leisure',
+      weeks: [3, 4, 5],
+      affection: 4,
+      understanding: 5,
+      stamina: 2,
+      sprite: 'yut'
+    },
+    {
+      id: 'songpyeon',
+      name: '가을 달떡',
+      meaning: '추석에 이웃과 나누는 송편·햇떡',
+      bubble: '가을 달떡! 이웃과 나누는 추석 떡!',
+      desc: '추석날 햇곡식으로 빚은 떡을 이웃집과 정겹게 나누며 보름달을 바라보는 따뜻한 풍습이에요.',
+      category: 'leisure',
+      weeks: [4, 5],
+      affection: 4,
+      understanding: 5,
+      stamina: 6,
+      sprite: 'mooncake'
+    },
+    {
+      id: 'fullmoon_wish',
+      name: '추석 달맞이',
+      meaning: '보름달 아래 소원을 비는 가을밤',
+      bubble: '달맞이! 남과 북에 같은 달이 떠요',
+      desc: '같은 하늘 아래 똑같은 보름달을 보며 가족의 안녕과 내일의 평화를 기원하는 시간이에요.',
+      category: 'leisure',
+      weeks: [4],
+      affection: 4.5,
+      understanding: 5,
+      stamina: 4,
+      sprite: 'moon'
+    },
+    {
+      id: 'notebook',
+      name: '은결의 수첩',
+      meaning: '30일간 서로 배운 단어들을 적은 노트',
+      bubble: '문화어 수첩! 우리의 30일 기록!',
+      desc: '은결이 남쪽 말과 북쪽 말을 나란히 적어 선물하기 위해 밤마다 채워 넣은 소중한 수첩이에요.',
+      category: 'leisure',
+      weeks: [5],
+      affection: 5,
+      understanding: 6,
+      stamina: 5,
+      sprite: 'notebook'
+    }
+  ];
+
+  // 회피 장애물 2종
+  const OBSTACLES = {
+    prejudice: {
+      id: 'prejudice',
+      name: '편견 먹구름',
+      affectionPenalty: -7,
+      staminaPenalty: -10,
+      playerBubbles: [
+        '어, 거긴 다 못 살지 않나요?',
+        '불쌍해서 어떡해요...',
+        '역시 좀 무서운 곳이죠?',
+        '우리랑은 아예 다르겠네요...'
+      ],
+      eungyeolBubbles: [
+        '...그렇게만 보셨군요.',
+        '동정받으러 온 건 아닌데요.',
+        '마음이 좀 쓰리네요...'
+      ]
+    },
+    slang: {
+      id: 'slang',
+      name: '외래어 폭탄',
+      labels: ['얼죽아', '분좋카', '갑분싸', '스불재', 'TMI', '별다줄'],
+      affectionPenalty: -5,
+      staminaPenalty: -8,
+      playerBubbles: [
+        '아 거기 완전 분좋카였어요!',
+        '저 완전 얼죽아라 TMI 죄송~',
+        '갑분싸 되면 스불재잖아요!'
+      ],
+      eungyeolBubbles: [
+        '??? 무슨 말인지 모르겠어요...',
+        '??? 외국어인가요?',
+        '??? 대화 흐름이 끊겼네요...'
+      ]
+    }
+  };
+
+  // 주차별 스테이지 정의 (5개 스테이지)
+  const STAGES = [
+    {
+      week: 1,
+      dayStart: 1,
+      dayEnd: 6,
+      title: '1주차 · 어색한 첫 만남',
+      location: '교류관 로비 & 매점',
+      speedMult: 1.0,
+      coinWeights: { dialect: 0.72, food: 0.18, leisure: 0.10 },
+      obstacleWeights: { prejudice: 0.65, slang: 0.35 },
+      skyTop: '#d7ecff',
+      skyBottom: '#fff7e8',
+      groundTop: '#d9c6a5',
+      groundBody: '#b69c78',
+      accent: '#4a90b8',
+      theme: 'lobby'
+    },
+    {
+      week: 2,
+      dayStart: 7,
+      dayEnd: 13,
+      title: '2주차 · 식탁의 기억',
+      location: '구내식당 & 거리',
+      speedMult: 1.06,
+      coinWeights: { dialect: 0.22, food: 0.68, leisure: 0.10 },
+      obstacleWeights: { prejudice: 0.55, slang: 0.45 },
+      skyTop: '#ffe3c4',
+      skyBottom: '#fff6ea',
+      groundTop: '#c9b39c',
+      groundBody: '#9e846c',
+      accent: '#d97838',
+      theme: 'cafeteria'
+    },
+    {
+      week: 3,
+      dayStart: 14,
+      dayEnd: 20,
+      title: '3주차 · 땀과 선율',
+      location: '숙소 마당 & 배구 코트',
+      speedMult: 1.12,
+      coinWeights: { dialect: 0.18, food: 0.17, leisure: 0.65 },
+      obstacleWeights: { prejudice: 0.35, slang: 0.65 },
+      skyTop: '#7cc6f2',
+      skyBottom: '#dff5ff',
+      groundTop: '#8ec472',
+      groundBody: '#6a9e52',
+      accent: '#3e9c63',
+      theme: 'court'
+    },
+    {
+      week: 4,
+      dayStart: 21,
+      dayEnd: 26,
+      title: '4주차 · 보름달의 속내',
+      location: '가을밤 교류관 옥상',
+      speedMult: 1.15,
+      coinWeights: { dialect: 0.25, food: 0.20, leisure: 0.55 },
+      obstacleWeights: { prejudice: 0.75, slang: 0.25 },
+      skyTop: '#192242',
+      skyBottom: '#3c456e',
+      groundTop: '#6c7288',
+      groundBody: '#484d60',
+      accent: '#f5cf72',
+      theme: 'rooftop'
+    },
+    {
+      week: 5,
+      dayStart: 27,
+      dayEnd: 30,
+      title: '마지막 주 · 이별과 약속',
+      location: '단풍 든 정류장 길',
+      speedMult: 1.28,
+      coinWeights: { dialect: 0.34, food: 0.33, leisure: 0.33 },
+      obstacleWeights: { prejudice: 0.50, slang: 0.50 },
+      skyTop: '#e07a5f',
+      skyBottom: '#f9d5a7',
+      groundTop: '#c48358',
+      groundBody: '#8c5638',
+      accent: '#c84b31',
+      theme: 'autumn'
+    }
+  ];
+
+  // 5개 핵심 분기 선택 이벤트
+  const EVENTS = [
+    {
+      id: 'week1_icecream',
+      week: 1,
+      triggerDay: 4.3,
+      windowDays: 1.15, // 이벤트 구간 지속 길이 (약 6.5초)
+      landmark: '교류관 매점',
+      speaker: '리은결',
+      sceneTitle: '1주차 이벤트 · 매점 앞의 첫인사',
+      prompt: '은결이 환하게 웃으며 얼음보숭이 두 개를 들고 다가온다.\n"날씨가 참 덥지요? 얼음보숭이 드세요, 동무!"',
+      ignoreText: '어색하게 고개만 끄덕이고 매점을 지나쳤다.',
+      choices: [
+        {
+          key: 'A',
+          label: '"얼음보숭이 표현 귀엽네요, 은결 동무!"',
+          affection: 15,
+          understanding: 6,
+          effect: 'closer',
+          resultText: '은결이 환하게 웃으며 한 걸음 바짝 다가온다. "말이 잘 통할 것 같네요!"',
+          snapshot: '매점 앞에서 웃으며 나눈 첫 얼음보숭이'
+        },
+        {
+          key: 'B',
+          label: '"동무라니 좀 낯서네요."',
+          affection: -10,
+          understanding: 0,
+          effect: 'step_back',
+          resultText: '은결이 살짝 당황하며 두 걸음 물러난다. "아... 실례했습니다."',
+          snapshot: '동무라는 말에 어색하게 벌어졌던 거리'
+        }
+      ]
+    },
+    {
+      id: 'week2_dining',
+      week: 2,
+      triggerDay: 10.5,
+      windowDays: 1.15,
+      landmark: '구내식당',
+      speaker: '리은결',
+      sceneTitle: '2주차 이벤트 · 식탁 위의 추억',
+      prompt: '평양냉면 면 위에 식초를 살짝 두르던 은결이 눈을 반짝인다.\n"고향에서는 인조고기밥이랑 두부밥도 자주 해 먹었어요. 참 고소하거든요."',
+      ignoreText: '조용히 국수만 먹으며 식당을 지나쳤다.',
+      choices: [
+        {
+          key: 'A',
+          label: '"유부초밥이랑 비슷하네요! 같이 만들어 먹어봐요."',
+          affection: 15,
+          understanding: 7,
+          effect: 'cooking_promise',
+          resultText: '은결의 얼굴이 환해진다! "정말요? 그럼 주말에 꼭 같이 만들어요!" (요리 약속 획득)',
+          snapshot: '구내식당에서 나눈 두부밥 요리 약속'
+        },
+        {
+          key: 'B',
+          label: '"고기 없이 인조고기라니 먹을 게 부족했나 보네요."',
+          affection: -15,
+          understanding: 0,
+          effect: 'lock_talk_3s',
+          resultText: '은결의 표정이 굳어지며 젓가락을 내려놓는다. (3초간 말 걸기 비활성화)',
+          snapshot: '무심한 한마디로 차갑게 식어버린 식탁'
+        }
+      ]
+    },
+    {
+      id: 'week3_court',
+      week: 3,
+      triggerDay: 17.3,
+      windowDays: 1.15,
+      landmark: '숙소 배구 코트',
+      speaker: '리은결',
+      sceneTitle: '3주차 이벤트 · 땀과 선율',
+      prompt: '주말 오후, 은결이 한 손에는 배구공, 등에는 통기타를 메고 마당으로 나온다.\n"방에만 있기 아깝지 않아요? 바람도 좋은데 같이 놀아요!"',
+      ignoreText: '손만 흔들어 보이고 마당을 스쳐 지나갔다.',
+      choices: [
+        {
+          key: 'A',
+          label: '"배구 한 판 붙어요! 지는 사람이 노래 부르기!"',
+          affection: 15,
+          understanding: 6,
+          effect: 'volleyball_motion',
+          resultText: '"좋습니다! 저 배구 꽤 잘하는데 각오하세요!" (배구 패스 특수 모션 발동!)',
+          snapshot: '배구공을 주고받으며 웃던 마당의 오후'
+        },
+        {
+          key: 'B',
+          label: '"인터넷이 안 돼서 그렇게 노는 거 아니에요?"',
+          affection: -15,
+          understanding: 0,
+          effect: 'hide_guitar',
+          resultText: '은결이 기타 끈을 조용히 내려놓는다. "...함께 어울리는 게 좋아서였는데요." (기타 코인 일시 미등장)',
+          snapshot: '연주되지 못한 채 내려놓인 통기타'
+        }
+      ]
+    },
+    {
+      id: 'week4_rooftop',
+      week: 4,
+      triggerDay: 23.8,
+      windowDays: 1.15,
+      landmark: '교류관 옥상',
+      speaker: '리은결',
+      sceneTitle: '4주차 이벤트 · 보름달 아래의 속내',
+      prompt: '둥근 추석 보름달 아래, 떡을 나누어 먹던 은결이 조용히 입을 연다.\n"사실 여기 처음 왔을 때... 가끔 우리가 외계인처럼 보일 때가 있어요."',
+      ignoreText: '아무 말도 건네지 못한 채 달빛 아래를 지나쳤다.',
+      choices: [
+        {
+          key: 'A',
+          label: '"나도 처음엔 편견 있었는데, 너랑 지내며 싹 사라졌어."',
+          affection: 15,
+          understanding: 8,
+          effect: 'companion_key',
+          resultText: '은결의 눈가에 따뜻한 미소가 번진다. "그 말, 평생 기억할게요." (동반자 루트 핵심 조건 충족)',
+          snapshot: '보름달 아래 서로의 편견을 내려놓은 밤'
+        },
+        {
+          key: 'B',
+          label: '"환경이 다르니 어쩔 수 없죠."',
+          affection: -5,
+          understanding: 0,
+          effect: 'bgm_lonely',
+          resultText: '은결이 조용히 밤하늘만 바라본다. 바람 소리가 유난히 쓸쓸하게 들린다.',
+          snapshot: '말없이 멀어진 옥상 위의 가을밤'
+        }
+      ]
+    },
+    {
+      id: 'week5_station',
+      week: 5,
+      triggerDay: 28.2,
+      windowDays: 1.1,
+      landmark: '단풍 정류장 길',
+      speaker: '리은결',
+      sceneTitle: '마지막 이벤트 · 30일째의 약속',
+      prompt: '단풍잎이 흩날리는 정류장 길. 은결이 직접 만든 문화어 수첩을 내민다.\n"벌써 30일이네요. 프로그램이 끝나면... 우리 사이는 어떻게 될까요?"',
+      ignoreText: '대답을 아낀 채 정류장을 향해 발걸음을 재촉했다.',
+      choices: [
+        {
+          key: 'A',
+          label: '"앞으로 함께할 계절이 훨씬 더 많았으면 좋겠어."',
+          affection: 15,
+          understanding: 6,
+          effect: 'true_promise',
+          resultText: '은결이 수첩을 꼭 쥐며 환하게 웃는다. "네, 우리 계절은 이제 시작이에요!"',
+          snapshot: '단풍길에서 건네받은 손수 만든 문화어 수첩'
+        },
+        {
+          key: 'B',
+          label: '"남쪽 맛집 투어 시켜줄게, 꼭 다시 만나자!"',
+          affection: 10,
+          understanding: 4,
+          effect: 'friend_promise',
+          resultText: '"약속했어요! 다음엔 제가 두부밥도 대접할게요!"',
+          snapshot: '다음 만남을 기약하며 웃던 단풍 정류장'
+        },
+        {
+          key: 'C',
+          label: '"좋은 경험이었습니다. 건강하세요."',
+          affection: -5,
+          understanding: 0,
+          effect: 'formal_farewell',
+          resultText: '은결이 예의 바르게 고개를 숙인다. "...네, 그동안 고마웠습니다."',
+          snapshot: '담담한 인사로 마무리된 30일의 여정'
+        }
+      ]
+    }
+  ];
+
+  // '말 걸기 (문화어 연습)' 대사 세트
+  const TALK_LINES = [
+    { player: '날씨가 참 맵짭니다!', eungyeol: '오, 문화어 발음이 꽤 자연스러운데요?' },
+    { player: '얼음보숭이 어때요?', eungyeol: '좋지요! 딸기 맛으로 할까요?' },
+    { player: '오늘 참 일없습니다!', eungyeol: '하하, 괜찮다는 뜻 제대로 쓰셨네요!' },
+    { player: '손전화 사진 같이 찍어요!', eungyeol: '좋아요, 하나 둘 셋!' },
+    { player: '가락지빵 하나 나눠 먹어요!', eungyeol: '달콤하고 고소하네요, 고마워요!' },
+    { player: '오늘 곽밥 반찬 뭐예요?', eungyeol: '제가 좋아하는 두부조림이에요!' },
+    { player: '단물 시원하게 한 잔 해요!', eungyeol: '달리고 마시니 꿀맛이네요!' },
+    { player: '우리 참 좋은 동무 같죠?', eungyeol: '맞아요, 이제 진짜 동무예요!' }
+  ];
+
+  // '함께 놀기' 대사 세트
+  const PLAY_LINES = [
+    { player: '배구 토스 받아라!', eungyeol: '나이스 리시브! 간다~!' },
+    { player: '기타 코드 알려줄래요?', eungyeol: '이렇게 잡고 튕기면 돼요 ♪' },
+    { player: '가위바위보 달리기 내기!', eungyeol: '제가 이길 자신 있어요!' },
+    { player: '이 노래 같이 흥얼거려요 ♪', eungyeol: '우리 화음이 제법 잘 맞네요!' }
+  ];
+
+  // 3가지 엔딩 데이터
+  const ENDINGS = {
+    strangers: {
+      id: 'strangers',
+      num: 1,
+      badge: 'ENDING 1 · 남남 엔딩',
+      title: '선 너머의 타인',
+      quote: '다름을 틀림으로 읽은 30일, 가장 가까운 이웃은 다시 낯선 타인이 되었다.',
+      accent: '#7a8799',
+      conditionText: '최종 호감도 39점 이하'
+    },
+    friends: {
+      id: 'friends',
+      num: 2,
+      badge: 'ENDING 2 · 친한 친구 엔딩',
+      title: '경계를 넘는 벗',
+      quote: '같은 기억에 웃을 수 있다면, 지도 위의 선은 더 이상 벽이 아니다.',
+      accent: '#3aa88b',
+      conditionText: '호감도 40~79점 (또는 호감도 80 이상 & 문화 이해도 70% 미만)'
+    },
+    companions: {
+      id: 'companions',
+      num: 3,
+      badge: 'ENDING 3 · 평생의 동반자 (진엔딩)',
+      title: '같은 내일을 걷는 사람',
+      quote: '서로의 세계를 온전히 이해했을 때, 비로소 함께 달릴 내일이 시작되었다.',
+      accent: '#e06d53',
+      conditionText: '호감도 80점 이상 & 문화 이해도 70% 이상'
+    }
+  };
+
+  function getStageForDay(day) {
+    for (let i = STAGES.length - 1; i >= 0; i--) {
+      if (day >= STAGES[i].dayStart) return STAGES[i];
+    }
+    return STAGES[0];
+  }
+
+  function getCoinById(id) {
+    return COINS.find(c => c.id === id);
+  }
+
+  function evaluateEnding(affection, understanding) {
+    if (affection <= 39) return ENDINGS.strangers;
+    if (affection >= 80 && understanding >= 70) return ENDINGS.companions;
+    return ENDINGS.friends;
+  }
+
+  function evaluateTitles(stats) {
+    const titles = [];
+
+    // 명세 핵심 칭호 3종 우선 체크
+    if (stats.ignoredEvents === EVENTS.length) {
+      titles.push({
+        id: 'myway',
+        name: '마이웨이 교류생',
+        desc: '모든 선택지를 무시하고 30일을 독주했습니다',
+        icon: '🏃'
+      });
+    }
+    if (stats.obstacleHits === 0) {
+      titles.push({
+        id: 'unprejudiced',
+        name: '편견 없는 청춘',
+        desc: '단 한 번도 장애물에 부딪히지 않고 완주했습니다',
+        icon: '✨'
+      });
+    }
+    if (
+      stats.coinsByCategory.food >= 4 &&
+      stats.coinsByCategory.food >= stats.coinsByCategory.dialect &&
+      stats.coinsByCategory.food >= stats.coinsByCategory.leisure
+    ) {
+      titles.push({
+        id: 'gourmet',
+        name: '평양 미식가',
+        desc: '북녘의 맛있는 음식 코인을 가장 많이 수집했습니다',
+        icon: '🍜'
+      });
+    }
+
+    // 보조 칭호들
+    if (stats.understanding >= 90) {
+      titles.push({
+        id: 'scholar',
+        name: '문화어 수첩 박사',
+        desc: '문화 이해도 90% 이상을 달성했습니다',
+        icon: '📖'
+      });
+    }
+    if (stats.affection >= 90) {
+      titles.push({
+        id: 'warm_friend',
+        name: '가장 다정한 동무',
+        desc: '은결과의 호감도가 90점 이상에 도달했습니다',
+        icon: '💛'
+      });
+    }
+    if (stats.cookingPromise) {
+      titles.push({
+        id: 'chef_promise',
+        name: '두부밥 요리 약속자',
+        desc: '은결과 함께 두부밥을 만들기로 약속했습니다',
+        icon: '🍳'
+      });
+    }
+    if (stats.awkwardCount === 0) {
+      titles.push({
+        id: 'calm_runner',
+        name: '여유로운 발걸음',
+        desc: '어색한 침묵 없이 30일을 편안히 달렸습니다',
+        icon: '🌿'
+      });
+    }
+
+    if (titles.length === 0) {
+      titles.push({
+        id: 'traveler',
+        name: '30일의 기록자',
+        desc: '남북 교류 30일 여정을 끝까지 완주했습니다',
+        icon: '🗓️'
+      });
+    }
+    return titles;
+  }
+
+  return {
+    TOTAL_DAYS,
+    SECONDS_PER_DAY,
+    CATEGORIES,
+    COINS,
+    OBSTACLES,
+    STAGES,
+    EVENTS,
+    TALK_LINES,
+    PLAY_LINES,
+    ENDINGS,
+    getStageForDay,
+    getCoinById,
+    evaluateEnding,
+    evaluateTitles
+  };
+})();
+/**
+ * 절차적 Web Audio API 사운드 엔진 (외부 음원 없이 레트로 감성 BGM & 효과음 생성)
+ */
+window.EungyeolGame = window.EungyeolGame || {};
+
+window.EungyeolGame.Audio = (function () {
+  let ctx = null;
+  let muted = false;
+  let bgmTimer = null;
+  let currentMood = 'none';
+  let stepIndex = 0;
+
+  // 음계 주파수 테이블
+  const N = {
+    C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
+    C4: 261.63, D4: 293.66, Eb4: 311.13, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00,
+    Ab4: 415.30, A4: 440.00, Bb4: 466.16, B4: 493.88,
+    C5: 523.25, D5: 587.33, Eb5: 622.25, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, B5: 987.77
+  };
+
+  const BGM_PATTERNS = {
+    bright: {
+      tempoMs: 260,
+      wave: 'triangle',
+      vol: 0.055,
+      melody: [N.E5, N.G5, N.A5, N.G5, N.E5, N.D5, N.C5, 0, N.D5, N.E5, N.G5, N.E5, N.D5, 0, N.C5, 0],
+      bass: [N.C3, 0, N.G3, 0, N.A3, 0, N.E3, 0, N.F3, 0, N.C3, 0, N.G3, 0, N.G3, 0]
+    },
+    cafeteria: {
+      tempoMs: 250,
+      wave: 'triangle',
+      vol: 0.055,
+      melody: [N.C5, N.E5, N.G5, N.E5, N.F5, N.A5, N.G5, 0, N.E5, N.D5, N.C5, N.D5, N.E5, N.G5, N.C5, 0],
+      bass: [N.F3, 0, N.C3, 0, N.D3, 0, N.A3, 0, N.G3, 0, N.D3, 0, N.C3, 0, N.G3, 0]
+    },
+    court: {
+      tempoMs: 215,
+      wave: 'triangle',
+      vol: 0.06,
+      melody: [N.G5, N.E5, N.G5, N.A5, N.G5, N.E5, N.D5, N.E5, N.C5, N.E5, N.G5, N.E5, N.D5, N.C5, N.D5, 0],
+      bass: [N.C3, N.G3, N.C3, N.G3, N.F3, N.C3, N.G3, N.D3, N.A3, N.E3, N.F3, N.C3, N.G3, N.D3, N.G3, 0]
+    },
+    night: {
+      tempoMs: 360,
+      wave: 'sine',
+      vol: 0.055,
+      melody: [N.E5, 0, N.D5, N.C5, N.B4, 0, N.A4, 0, N.C5, 0, N.B4, N.A4, N.G4, 0, N.E4, 0],
+      bass: [N.A3, 0, 0, N.E3, N.F3, 0, 0, N.C3, N.D3, 0, 0, N.A3, N.E3, 0, 0, 0]
+    },
+    // 4주차 Choice B 선택 시 잔잔하고 쓸쓸한 톤
+    lonely: {
+      tempoMs: 470,
+      wave: 'sine',
+      vol: 0.045,
+      melody: [N.A4, 0, N.C5, 0, N.B4, 0, N.E4, 0, N.F4, 0, N.E4, 0, N.D4, 0, 0, 0],
+      bass: [N.A3, 0, 0, 0, N.E3, 0, 0, 0, N.D3, 0, 0, 0, N.A3, 0, 0, 0]
+    },
+    autumn: {
+      tempoMs: 225,
+      wave: 'triangle',
+      vol: 0.058,
+      melody: [N.A5, N.G5, N.E5, N.D5, N.E5, N.G5, N.E5, 0, N.D5, N.E5, N.G5, N.A5, N.G5, N.E5, N.D5, 0],
+      bass: [N.F3, 0, N.C3, 0, N.G3, 0, N.D3, 0, N.A3, 0, N.E3, 0, N.G3, 0, N.C3, 0]
+    },
+    reminisce: {
+      tempoMs: 390,
+      wave: 'sine',
+      vol: 0.055,
+      melody: [N.E5, N.G5, N.C5, 0, N.D5, N.F5, N.A4, 0, N.C5, N.E5, N.G4, 0, N.B4, N.D5, N.C5, 0],
+      bass: [N.C3, 0, 0, N.G3, N.F3, 0, 0, N.C3, N.A3, 0, 0, N.E3, N.G3, 0, N.C3, 0]
+    },
+    ending_sad: {
+      tempoMs: 520,
+      wave: 'sine',
+      vol: 0.045,
+      melody: [N.E4, 0, N.G4, 0, N.F4, 0, N.D4, 0, N.E4, 0, N.C4, 0, N.B3, 0, 0, 0],
+      bass: [N.A3, 0, 0, 0, N.D3, 0, 0, 0, N.E3, 0, 0, 0, N.A3, 0, 0, 0]
+    },
+    ending_friend: {
+      tempoMs: 280,
+      wave: 'triangle',
+      vol: 0.055,
+      melody: [N.C5, N.E5, N.G5, N.A5, N.G5, N.E5, N.G5, 0, N.F5, N.E5, N.D5, N.C5, N.D5, N.E5, N.C5, 0],
+      bass: [N.C3, 0, N.G3, 0, N.F3, 0, N.C3, 0, N.G3, 0, N.D3, 0, N.C3, 0, N.G3, 0]
+    },
+    ending_true: {
+      tempoMs: 330,
+      wave: 'sine',
+      vol: 0.06,
+      melody: [N.G5, N.E5, N.C5, N.E5, N.A5, N.G5, N.E5, 0, N.F5, N.E5, N.D5, N.E5, N.G5, N.A5, N.G5, 0],
+      bass: [N.C3, N.G3, N.C3, 0, N.A3, N.E3, N.A3, 0, N.F3, N.C3, N.G3, 0, N.C3, N.G3, N.C3, 0]
+    }
+  };
+
+  function ensureContext() {
+    if (!ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        ctx = new AudioCtx();
+      }
+    }
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function playTone(freq, duration, wave, volume, delay, slideTo) {
+    if (muted || !freq) return;
+    const c = ensureContext();
+    if (!c) return;
+
+    const now = c.currentTime + (delay || 0);
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = wave || 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+    }
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume || 0.08, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.03);
+  }
+
+  function setMood(mood) {
+    if (currentMood === mood) return;
+    currentMood = mood;
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+    const pattern = BGM_PATTERNS[mood];
+    if (!pattern) return;
+
+    stepIndex = 0;
+    const tick = () => {
+      if (muted || !ctx || ctx.state !== 'running') return;
+      const mNote = pattern.melody[stepIndex % pattern.melody.length];
+      const bNote = pattern.bass[stepIndex % pattern.bass.length];
+      if (mNote) {
+        playTone(mNote, (pattern.tempoMs / 1000) * 0.85, pattern.wave, pattern.vol, 0);
+      }
+      if (bNote) {
+        playTone(bNote, (pattern.tempoMs / 1000) * 0.9, 'sine', pattern.vol * 0.7, 0);
+      }
+      stepIndex++;
+    };
+
+    bgmTimer = setInterval(tick, pattern.tempoMs);
+  }
+
+  function stopBGM() {
+    currentMood = 'none';
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  }
+
+  function setMuted(isMuted) {
+    muted = !!isMuted;
+    return muted;
+  }
+
+  function isMuted() {
+    return muted;
+  }
+
+  // SFX 모음
+  function playJump(isDouble) {
+    if (isDouble) {
+      playTone(420, 0.14, 'triangle', 0.09, 0, 740);
+    } else {
+      playTone(280, 0.13, 'triangle', 0.09, 0, 540);
+    }
+  }
+
+  function playCoin(category) {
+    if (category === 'food') {
+      playTone(587.33, 0.11, 'sine', 0.09, 0);
+      playTone(880.0, 0.16, 'sine', 0.09, 0.06);
+    } else if (category === 'leisure') {
+      playTone(523.25, 0.09, 'triangle', 0.09, 0);
+      playTone(659.25, 0.09, 'triangle', 0.09, 0.05);
+      playTone(987.77, 0.18, 'triangle', 0.09, 0.10);
+    } else {
+      playTone(659.25, 0.10, 'triangle', 0.085, 0);
+      playTone(987.77, 0.15, 'sine', 0.085, 0.055);
+    }
+  }
+
+  function playHit() {
+    playTone(190, 0.22, 'sawtooth', 0.08, 0, 82);
+    playTone(145, 0.20, 'square', 0.05, 0.05, 70);
+  }
+
+  function playAction(type) {
+    if (type === 'talk') {
+      playTone(520, 0.08, 'sine', 0.08, 0);
+      playTone(660, 0.12, 'sine', 0.08, 0.06);
+    } else if (type === 'play') {
+      playTone(440, 0.09, 'triangle', 0.09, 0);
+      playTone(554.37, 0.09, 'triangle', 0.09, 0.06);
+      playTone(659.25, 0.16, 'triangle', 0.09, 0.12);
+    } else if (type === 'rest') {
+      playTone(392, 0.18, 'sine', 0.07, 0);
+      playTone(523.25, 0.25, 'sine', 0.07, 0.12);
+    }
+  }
+
+  function playChoiceReady() {
+    playTone(523.25, 0.12, 'sine', 0.09, 0);
+    playTone(783.99, 0.20, 'sine', 0.09, 0.09);
+  }
+
+  function playChoiceSelect(positive) {
+    if (positive) {
+      playTone(523.25, 0.12, 'triangle', 0.1, 0);
+      playTone(659.25, 0.12, 'triangle', 0.1, 0.07);
+      playTone(783.99, 0.22, 'triangle', 0.1, 0.14);
+    } else {
+      playTone(349.23, 0.16, 'sine', 0.08, 0);
+      playTone(293.66, 0.24, 'sine', 0.08, 0.11);
+    }
+  }
+
+  function playDebuff() {
+    playTone(310, 0.15, 'sine', 0.08, 0, 230);
+    playTone(220, 0.22, 'sine', 0.08, 0.12, 175);
+  }
+
+  return {
+    ensureContext,
+    setMood,
+    stopBGM,
+    setMuted,
+    isMuted,
+    playJump,
+    playCoin,
+    playHit,
+    playAction,
+    playChoiceReady,
+    playChoiceSelect,
+    playDebuff
+  };
+})();
+/**
+ * 2D 횡스크롤 캔버스 렌더러 (인생게임 감성의 따뜻한 픽셀·일러스트 톤)
+ * - 주차별 5종 패럴랙스 배경 + 에필로그 사계절 배경
+ * - 호감도에 따른 주인공 & 리은결의 실시간 거리·표정·모션 (배구공 패스, 하이파이브, 손잡기, 인사)
+ * - 18종 문화 코인 스프라이트 & 2종 장애물 (편견 먹구름, 외래어 폭탄)
+ * - 인생게임식 주마등 스냅사진 시퀀스 & 3가지 엔딩 씬 연출
+ */
+window.EungyeolGame = window.EungyeolGame || {};
+
+window.EungyeolGame.Renderer = (function () {
+  const W = 960;
+  const H = 480;
+  const GROUND_Y = 392;
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function drawSky(ctx, top, bottom) {
+    const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    grad.addColorStop(0, top);
+    grad.addColorStop(1, bottom);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, GROUND_Y);
+  }
+
+  function drawClouds(ctx, scroll, alpha, tint) {
+    ctx.save();
+    ctx.fillStyle = tint || `rgba(255,255,255,${alpha})`;
+    const spacing = 260;
+    const offset = (scroll * 0.14) % spacing;
+    for (let i = -1; i < 6; i++) {
+      const cx = i * spacing - offset;
+      const cy = 66 + (Math.abs(i * 37) % 58);
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+      ctx.arc(cx + 22, cy - 8, 28, 0, Math.PI * 2);
+      ctx.arc(cx + 48, cy - 2, 22, 0, Math.PI * 2);
+      ctx.arc(cx + 24, cy + 10, 22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawDistantHills(ctx, scroll, color1, color2) {
+    // Far hills
+    ctx.fillStyle = color1;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_Y);
+    for (let x = 0; x <= W; x += 40) {
+      const y = GROUND_Y - 82 - Math.sin((x + scroll * 0.12) * 0.008) * 28 - Math.cos((x + scroll * 0.12) * 0.004) * 18;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, GROUND_Y);
+    ctx.closePath();
+    ctx.fill();
+
+    // Mid hills
+    ctx.fillStyle = color2;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_Y);
+    for (let x = 0; x <= W; x += 32) {
+      const y = GROUND_Y - 42 - Math.sin((x + scroll * 0.25) * 0.012 + 1.4) * 18;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, GROUND_Y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 주차별 배경 렌더링
+  function drawBackground(ctx, stage, scroll, time, overrideSeason) {
+    if (overrideSeason) {
+      drawEpilogueSeasonBackground(ctx, overrideSeason, scroll, time);
+      return;
+    }
+
+    drawSky(ctx, stage.skyTop, stage.skyBottom);
+
+    if (stage.theme === 'lobby') {
+      // 1주차: 교류관 로비 & 매점
+      drawClouds(ctx, scroll, 0.72);
+      drawDistantHills(ctx, scroll, '#bdd7e8', '#a6c6db');
+
+      // 교류관 건물 & 창문 패럴랙스
+      const bSpacing = 320;
+      const bOff = (scroll * 0.42) % bSpacing;
+      for (let i = -1; i < 5; i++) {
+        const bx = i * bSpacing - bOff;
+        // 건물 본체
+        ctx.fillStyle = '#f6efe3';
+        ctx.fillRect(bx + 20, GROUND_Y - 190, 240, 190);
+        ctx.fillStyle = '#e5d4bb';
+        ctx.fillRect(bx + 20, GROUND_Y - 190, 240, 16);
+        // 창문들
+        ctx.fillStyle = '#bfe0f2';
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 4; c++) {
+            ctx.fillRect(bx + 38 + c * 52, GROUND_Y - 156 + r * 54, 34, 34);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(bx + 38 + c * 52, GROUND_Y - 156 + r * 54, 34, 34);
+          }
+        }
+        // 환영 현수막
+        if (Math.abs(i) % 2 === 0) {
+          ctx.fillStyle = '#3b88b5';
+          roundRect(ctx, bx + 42, GROUND_Y - 180, 196, 22, 4);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('남북 청년 30일 교류관', bx + 140, GROUND_Y - 165);
+        }
+        // 작은 화단 나무
+        ctx.fillStyle = '#6da665';
+        ctx.beginPath();
+        ctx.arc(bx + 290, GROUND_Y - 46, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#7c5a3e';
+        ctx.fillRect(bx + 286, GROUND_Y - 26, 8, 26);
+      }
+    } else if (stage.theme === 'cafeteria') {
+      // 2주차: 구내식당 & 거리
+      drawClouds(ctx, scroll, 0.65);
+      drawDistantHills(ctx, scroll, '#f0ccb0', '#e3b594');
+
+      const sSpacing = 300;
+      const sOff = (scroll * 0.45) % sSpacing;
+      for (let i = -1; i < 5; i++) {
+        const sx = i * sSpacing - sOff;
+        // 식당 / 상점 외벽
+        ctx.fillStyle = '#fff3e2';
+        ctx.fillRect(sx + 16, GROUND_Y - 165, 236, 165);
+        // 줄무늬 어닝 (차양)
+        for (let k = 0; k < 8; k++) {
+          ctx.fillStyle = k % 2 === 0 ? '#d96b38' : '#fff8ee';
+          ctx.fillRect(sx + 12 + k * 30.5, GROUND_Y - 140, 30.5, 22);
+        }
+        // 식당 큰 유리창 & 김이 모락모락
+        ctx.fillStyle = '#f9e3c6';
+        ctx.fillRect(sx + 34, GROUND_Y - 104, 140, 64);
+        ctx.strokeStyle = '#c48d62';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(sx + 34, GROUND_Y - 104, 140, 64);
+        // 간판
+        ctx.fillStyle = '#73442a';
+        roundRect(ctx, sx + 56, GROUND_Y - 160, 156, 20, 4);
+        ctx.fill();
+        ctx.fillStyle = '#ffebc9';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(Math.abs(i) % 2 === 0 ? '평양냉면 · 두부밥 식당' : '교류관 구내식당', sx + 134, GROUND_Y - 146);
+        // 가로등
+        ctx.fillStyle = '#5e5045';
+        ctx.fillRect(sx + 272, GROUND_Y - 115, 5, 115);
+        ctx.fillStyle = '#ffe599';
+        ctx.beginPath();
+        ctx.arc(sx + 274.5, GROUND_Y - 118, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (stage.theme === 'court') {
+      // 3주차: 숙소 마당 & 배구 코트
+      // 해
+      ctx.fillStyle = '#fff0a8';
+      ctx.beginPath();
+      ctx.arc(820, 74, 34, 0, Math.PI * 2);
+      ctx.fill();
+      drawClouds(ctx, scroll, 0.8);
+      drawDistantHills(ctx, scroll, '#9ad0a4', '#7dbd88');
+
+      // 숙소 건물 & 배구 네트
+      const cSpacing = 340;
+      const cOff = (scroll * 0.5) % cSpacing;
+      for (let i = -1; i < 5; i++) {
+        const cx = i * cSpacing - cOff;
+        // 숙소동
+        ctx.fillStyle = '#f2f5f0';
+        ctx.fillRect(cx + 15, GROUND_Y - 175, 140, 175);
+        ctx.fillStyle = '#5e8c6a';
+        ctx.fillRect(cx + 10, GROUND_Y - 183, 150, 14);
+        ctx.fillStyle = '#a8d5ea';
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            ctx.fillRect(cx + 30 + c * 38, GROUND_Y - 155 + r * 44, 24, 26);
+          }
+        }
+        // 배구 코트 네트
+        ctx.fillStyle = '#4e5b52';
+        ctx.fillRect(cx + 190, GROUND_Y - 110, 5, 110);
+        ctx.fillRect(cx + 310, GROUND_Y - 110, 5, 110);
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cx + 195, GROUND_Y - 102, 115, 34);
+        for (let nx = cx + 210; nx < cx + 310; nx += 15) {
+          ctx.beginPath();
+          ctx.moveTo(nx, GROUND_Y - 102);
+          ctx.lineTo(nx, GROUND_Y - 68);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(cx + 195, GROUND_Y - 85);
+        ctx.lineTo(cx + 310, GROUND_Y - 85);
+        ctx.stroke();
+      }
+    } else if (stage.theme === 'rooftop') {
+      // 4주차: 가을밤 교류관 옥상 + 거대한 보름달
+      // 반짝이는 별들
+      for (let i = 0; i < 36; i++) {
+        const sx = (i * 97 + 40) % W;
+        const sy = (i * 53 + 22) % 210;
+        const tw = 0.45 + 0.55 * Math.sin(time * 2.5 + i);
+        ctx.fillStyle = `rgba(255, 248, 214, ${tw})`;
+        ctx.fillRect(sx, sy, i % 3 === 0 ? 3 : 2, i % 3 === 0 ? 3 : 2);
+      }
+      // 거대한 추석 보름달
+      ctx.save();
+      const moonX = 760;
+      const moonY = 104;
+      const glow = ctx.createRadialGradient(moonX, moonY, 20, moonX, moonY, 120);
+      glow.addColorStop(0, 'rgba(255, 236, 165, 0.55)');
+      glow.addColorStop(1, 'rgba(255, 236, 165, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 120, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fff0b3';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(222, 192, 112, 0.35)';
+      ctx.beginPath();
+      ctx.arc(moonX - 14, moonY - 8, 12, 0, Math.PI * 2);
+      ctx.arc(moonX + 16, moonY + 12, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 멀리 보이는 도시 스카이라인 불빛
+      const citySpacing = 220;
+      const cityOff = (scroll * 0.22) % citySpacing;
+      for (let i = -1; i < 6; i++) {
+        const bx = i * citySpacing - cityOff;
+        const heights = [120, 155, 95, 138];
+        for (let k = 0; k < 4; k++) {
+          const bh = heights[k];
+          ctx.fillStyle = '#252d4a';
+          ctx.fillRect(bx + k * 54, GROUND_Y - bh, 46, bh);
+          ctx.fillStyle = 'rgba(255, 224, 130, 0.65)';
+          for (let wy = GROUND_Y - bh + 14; wy < GROUND_Y - 26; wy += 18) {
+            if (((i + k + wy) % 3) !== 0) {
+              ctx.fillRect(bx + k * 54 + 8, wy, 8, 8);
+            }
+            if (((i * 2 + k + wy) % 4) !== 0) {
+              ctx.fillRect(bx + k * 54 + 26, wy, 8, 8);
+            }
+          }
+        }
+      }
+
+      // 옥상 안전 난간
+      const railSpacing = 80;
+      const railOff = (scroll * 0.62) % railSpacing;
+      ctx.strokeStyle = '#7d859c';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y - 46);
+      ctx.lineTo(W, GROUND_Y - 46);
+      ctx.moveTo(0, GROUND_Y - 22);
+      ctx.lineTo(W, GROUND_Y - 22);
+      ctx.stroke();
+      for (let i = -1; i < 15; i++) {
+        const rx = i * railSpacing - railOff;
+        ctx.fillStyle = '#68708a';
+        ctx.fillRect(rx, GROUND_Y - 50, 5, 50);
+      }
+    } else if (stage.theme === 'autumn') {
+      // 5주차: 단풍 든 정류장 길 (석양)
+      ctx.fillStyle = 'rgba(255, 228, 174, 0.85)';
+      ctx.beginPath();
+      ctx.arc(780, 175, 52, 0, Math.PI * 2);
+      ctx.fill();
+      drawClouds(ctx, scroll, 0.45, 'rgba(255, 218, 176, 0.5)');
+      drawDistantHills(ctx, scroll, '#b86149', '#994b3b');
+
+      // 단풍나무 가로수길
+      const tSpacing = 210;
+      const tOff = (scroll * 0.55) % tSpacing;
+      for (let i = -1; i < 7; i++) {
+        const tx = i * tSpacing - tOff;
+        ctx.fillStyle = '#5c3828';
+        ctx.fillRect(tx + 46, GROUND_Y - 120, 14, 120);
+        const foliageColors = ['#d1492f', '#e87a38', '#c73828'];
+        ctx.fillStyle = foliageColors[Math.abs(i) % 3];
+        ctx.beginPath();
+        ctx.arc(tx + 53, GROUND_Y - 145, 42, 0, Math.PI * 2);
+        ctx.arc(tx + 24, GROUND_Y - 124, 30, 0, Math.PI * 2);
+        ctx.arc(tx + 82, GROUND_Y - 124, 30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f2b149';
+        ctx.beginPath();
+        ctx.arc(tx + 55, GROUND_Y - 155, 20, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 바닥 렌더링
+    drawGround(ctx, stage, scroll);
+  }
+
+  function drawEpilogueSeasonBackground(ctx, season, scroll, time) {
+    const palettes = {
+      rooftop_sunset: {
+        top: '#52345c', bottom: '#f29f6d', hill1: '#6e4560', hill2: '#4d324d',
+        gTop: '#7a6875', gBody: '#524452', tree: null
+      },
+      spring: {
+        top: '#b3e0ff', bottom: '#ffeef5', hill1: '#b8d9b8', hill2: '#94c496',
+        gTop: '#a4cf8c', gBody: '#7ba665', tree: '#ffb8cf'
+      },
+      summer: {
+        top: '#5fb8f0', bottom: '#d4f3ff', hill1: '#6ab87e', hill2: '#4c9c64',
+        gTop: '#78b863', gBody: '#558f43', tree: '#3c9c56'
+      },
+      winter: {
+        top: '#4e688c', bottom: '#d8e6f5', hill1: '#b5c8de', hill2: '#9ab3cf',
+        gTop: '#eef5fc', gBody: '#c9d9eb', tree: '#dce8f5'
+      }
+    };
+    const p = palettes[season] || palettes.spring;
+    drawSky(ctx, p.top, p.bottom);
+
+    if (season === 'rooftop_sunset') {
+      // 노을 지는 해
+      ctx.fillStyle = '#ffd596';
+      ctx.beginPath();
+      ctx.arc(760, 210, 56, 0, Math.PI * 2);
+      ctx.fill();
+      drawDistantHills(ctx, scroll, p.hill1, p.hill2);
+      // 옥상 난간
+      ctx.strokeStyle = '#998192';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y - 46);
+      ctx.lineTo(W, GROUND_Y - 46);
+      ctx.stroke();
+      for (let x = 20; x < W; x += 80) {
+        ctx.fillStyle = '#7d6678';
+        ctx.fillRect(x, GROUND_Y - 50, 5, 50);
+      }
+    } else {
+      drawClouds(ctx, scroll, 0.7);
+      drawDistantHills(ctx, scroll, p.hill1, p.hill2);
+      const tSpacing = 220;
+      const tOff = (scroll * 0.5) % tSpacing;
+      for (let i = -1; i < 6; i++) {
+        const tx = i * tSpacing - tOff;
+        ctx.fillStyle = '#694a36';
+        ctx.fillRect(tx + 50, GROUND_Y - 115, 13, 115);
+        ctx.fillStyle = p.tree;
+        ctx.beginPath();
+        ctx.arc(tx + 56, GROUND_Y - 138, 40, 0, Math.PI * 2);
+        ctx.arc(tx + 28, GROUND_Y - 118, 28, 0, Math.PI * 2);
+        ctx.arc(tx + 84, GROUND_Y - 118, 28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    drawGround(ctx, { groundTop: p.gTop, groundBody: p.gBody }, scroll);
+
+    // 계절 파티클 (벚꽃 / 눈송이)
+    if (season === 'spring' || season === 'winter') {
+      ctx.fillStyle = season === 'spring' ? '#ffc4d9' : '#ffffff';
+      for (let i = 0; i < 24; i++) {
+        const px = ((i * 79 - time * (season === 'spring' ? 75 : 42)) % W + W) % W;
+        const py = ((i * 47 + time * (season === 'spring' ? 48 : 65)) % GROUND_Y);
+        ctx.beginPath();
+        ctx.arc(px, py, season === 'spring' ? 3.5 : 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function drawGround(ctx, stage, scroll) {
+    ctx.fillStyle = stage.groundTop;
+    ctx.fillRect(0, GROUND_Y, W, 16);
+    ctx.fillStyle = stage.groundBody;
+    ctx.fillRect(0, GROUND_Y + 16, W, H - GROUND_Y - 16);
+
+    // 도로/바닥 질감 블록
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    const step = 64;
+    const off = scroll % step;
+    for (let x = -step; x < W + step; x += step) {
+      ctx.fillRect(x - off, GROUND_Y + 6, 26, 4);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.08)';
+    for (let x = -step; x < W + step; x += step * 1.5) {
+      ctx.fillRect(x - (scroll * 1.0) % (step * 1.5), GROUND_Y + 34, 38, 6);
+    }
+  }
+
+  // 이벤트 랜드마크 표지판 / 정류장 그리기
+  function drawLandmark(ctx, x, label, isBusStop) {
+    ctx.save();
+    if (isBusStop) {
+      // Day 30 결승선 정류장
+      ctx.fillStyle = '#5c4b44';
+      ctx.fillRect(x, GROUND_Y - 122, 120, 10);
+      ctx.fillRect(x + 8, GROUND_Y - 112, 8, 112);
+      ctx.fillRect(x + 104, GROUND_Y - 112, 8, 112);
+      ctx.fillStyle = 'rgba(255,248,236,0.65)';
+      ctx.fillRect(x + 16, GROUND_Y - 108, 88, 66);
+      // 정류장 표지판
+      ctx.fillStyle = '#d45a3b';
+      ctx.fillRect(x + 132, GROUND_Y - 96, 6, 96);
+      ctx.beginPath();
+      ctx.arc(x + 135, GROUND_Y - 102, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('정류장', x + 135, GROUND_Y - 98);
+      // 벤치
+      ctx.fillStyle = '#9c6844';
+      ctx.fillRect(x + 26, GROUND_Y - 30, 68, 8);
+      ctx.fillRect(x + 32, GROUND_Y - 22, 6, 22);
+      ctx.fillRect(x + 82, GROUND_Y - 22, 6, 22);
+    } else {
+      // 이벤트 랜드마크 깃발 / 아치
+      ctx.fillStyle = '#fff9ec';
+      ctx.strokeStyle = '#e06d53';
+      ctx.lineWidth = 3;
+      roundRect(ctx, x - 62, GROUND_Y - 150, 124, 34, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#e06d53';
+      ctx.fillRect(x - 3, GROUND_Y - 116, 6, 116);
+
+      ctx.fillStyle = '#4a2b20';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('★ ' + label, x, GROUND_Y - 129);
+    }
+    ctx.restore();
+  }
+
+  // 캐릭터 그리기 (주인공 / 리은결)
+  function drawCharacter(ctx, opts) {
+    const {
+      x, y, isEungyeol, runPhase, isJumping, expression,
+      facingLeft, bowAngle, raiseHand, holdingHand, hitFlash, debuff
+    } = opts;
+
+    ctx.save();
+    ctx.translate(x, y);
+    if (facingLeft) {
+      ctx.scale(-1, 1);
+    }
+    if (hitFlash > 0 && Math.floor(hitFlash * 20) % 2 === 0) {
+      ctx.globalAlpha = 0.55;
+    }
+
+    // 그림자 (땅 위)
+    const shadowScale = Math.max(0.45, 1 - Math.max(0, GROUND_Y - y) / 220);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath();
+    ctx.ellipse(0, GROUND_Y - y + 4, 18 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 달리기 바운스
+    const stride = isJumping ? 0.5 : Math.sin(runPhase);
+    const bounce = isJumping ? 0 : Math.abs(Math.cos(runPhase)) * 4;
+
+    ctx.translate(0, -bounce);
+
+    // 어색한 침묵 디버프 오라
+    if (debuff) {
+      ctx.fillStyle = 'rgba(110, 125, 150, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(0, -34, 28, 36, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 다리 애니메이션
+    const legSwing = isJumping ? 10 : stride * 12;
+    ctx.lineCap = 'round';
+
+    // 뒷다리
+    ctx.strokeStyle = isEungyeol ? '#38465e' : '#354052';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(-2, -20);
+    ctx.lineTo(-2 - legSwing, -3);
+    ctx.stroke();
+
+    // 앞다리
+    ctx.strokeStyle = isEungyeol ? '#475978' : '#435269';
+    ctx.beginPath();
+    ctx.moveTo(4, -20);
+    ctx.lineTo(4 + legSwing, -3);
+    ctx.stroke();
+
+    // 신발
+    ctx.fillStyle = isEungyeol ? '#f5f2eb' : '#d95b43';
+    ctx.fillRect(-7 - legSwing, -5, 11, 5);
+    ctx.fillRect(-1 + legSwing, -5, 11, 5);
+
+    // 상체 기울기 (인사 등)
+    ctx.save();
+    ctx.translate(0, -20);
+    if (bowAngle) {
+      ctx.rotate(bowAngle);
+    }
+
+    // 몸통 (주인공: 따뜻한 남색/크림 가디건, 은결: 민트-세이지/크림 자켓 + 머플러)
+    ctx.fillStyle = isEungyeol ? '#3b9b8e' : '#4a6fa5';
+    roundRect(ctx, -13, -27, 26, 28, 8);
+    ctx.fill();
+
+    // 셔츠/카라 포인트
+    ctx.fillStyle = '#fff9f0';
+    ctx.beginPath();
+    ctx.moveTo(-6, -27);
+    ctx.lineTo(6, -27);
+    ctx.lineTo(0, -17);
+    ctx.closePath();
+    ctx.fill();
+
+    // 은결 전용 스카프/배지 포인트 (휘날림)
+    if (isEungyeol) {
+      ctx.fillStyle = '#f2c166';
+      roundRect(ctx, -12, -28, 24, 6, 3);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-10, -24);
+      ctx.lineTo(-20 - Math.sin(runPhase * 1.5) * 4, -18);
+      ctx.lineTo(-14, -14);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // 주인공 작은 크로스백 끈
+      ctx.strokeStyle = '#d98a4e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-10, -25);
+      ctx.lineTo(10, -4);
+      ctx.stroke();
+    }
+
+    // 팔
+    ctx.strokeStyle = isEungyeol ? '#32857a' : '#3d5e8c';
+    ctx.lineWidth = 6;
+    if (raiseHand) {
+      // 하이파이브 팔
+      ctx.beginPath();
+      ctx.moveTo(6, -20);
+      ctx.lineTo(18, -36);
+      ctx.stroke();
+    } else if (holdingHand) {
+      ctx.beginPath();
+      ctx.moveTo(6, -18);
+      ctx.lineTo(17, -11);
+      ctx.stroke();
+    } else {
+      const armSwing = isJumping ? -8 : -stride * 10;
+      ctx.beginPath();
+      ctx.moveTo(4, -20);
+      ctx.lineTo(6 + armSwing, -7);
+      ctx.stroke();
+    }
+
+    // 머리
+    ctx.fillStyle = '#ffe1c6';
+    ctx.beginPath();
+    ctx.arc(0, -42, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 머리카락
+    ctx.fillStyle = isEungyeol ? '#2c2529' : '#332924';
+    ctx.beginPath();
+    ctx.arc(0, -45, 16.5, Math.PI * 0.92, Math.PI * 2.08);
+    ctx.fill();
+    if (isEungyeol) {
+      // 은결의 단정한 단발/중단발 뒷머리
+      ctx.beginPath();
+      ctx.ellipse(-12, -39, 7, 11, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      // 앞머리 포인트
+      ctx.fillRect(-13, -53, 24, 7);
+    } else {
+      // 주인공 살짝 뻗친 짧은 머리
+      ctx.beginPath();
+      ctx.moveTo(-14, -48);
+      ctx.lineTo(-19, -54);
+      ctx.lineTo(-8, -55);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(-12, -54, 24, 6);
+    }
+
+    // 표정 (눈 & 입 & 볼터치)
+    const eyeX1 = 2;
+    const eyeX2 = 10;
+    const eyeY = -42;
+
+    if (expression === 'happy') {
+      // 웃는 눈 (^ ^)
+      ctx.strokeStyle = '#2a2220';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(eyeX1, eyeY, 3, Math.PI, 0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(eyeX2, eyeY, 3, Math.PI, 0);
+      ctx.stroke();
+      // 볼터치
+      ctx.fillStyle = 'rgba(240, 120, 120, 0.45)';
+      ctx.beginPath();
+      ctx.arc(eyeX1 - 3, eyeY + 4, 3, 0, Math.PI * 2);
+      ctx.arc(eyeX2 + 3, eyeY + 4, 3, 0, Math.PI * 2);
+      ctx.fill();
+      // 환한 입
+      ctx.strokeStyle = '#b85449';
+      ctx.beginPath();
+      ctx.arc(6, eyeY + 6, 3.5, 0.1, Math.PI - 0.1);
+      ctx.stroke();
+    } else if (expression === 'sad' || expression === 'awkward') {
+      // 굳은/시무룩한 눈
+      ctx.fillStyle = '#2a2220';
+      ctx.fillRect(eyeX1 - 1.5, eyeY - 1, 3, 3);
+      ctx.fillRect(eyeX2 - 1.5, eyeY - 1, 3, 3);
+      // 찡그린 눈썹
+      ctx.strokeStyle = '#2a2220';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(eyeX1 - 3, eyeY - 5);
+      ctx.lineTo(eyeX1 + 2, eyeY - 3);
+      ctx.moveTo(eyeX2 + 3, eyeY - 5);
+      ctx.lineTo(eyeX2 - 2, eyeY - 3);
+      ctx.stroke();
+      // 일자/아래 입
+      ctx.beginPath();
+      ctx.moveTo(3, eyeY + 8);
+      ctx.lineTo(9, eyeY + 8);
+      ctx.stroke();
+    } else if (expression === 'confused') {
+      // 놀란/물음표 눈
+      ctx.strokeStyle = '#2a2220';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(eyeX1, eyeY, 2.5, 0, Math.PI * 2);
+      ctx.arc(eyeX2, eyeY, 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(6, eyeY + 8, 2.2, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      // 기본 친근한 표정
+      ctx.fillStyle = '#2a2220';
+      ctx.beginPath();
+      ctx.arc(eyeX1, eyeY, 2.2, 0, Math.PI * 2);
+      ctx.arc(eyeX2, eyeY, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#8c4b42';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(6, eyeY + 6, 3, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    // 이름표 (은은하게 발밑 또는 머리 위)
+    if (isEungyeol) {
+      ctx.save();
+      if (facingLeft) ctx.scale(-1, 1);
+      ctx.fillStyle = 'rgba(26, 46, 43, 0.72)';
+      roundRect(ctx, -20, 7, 40, 15, 7);
+      ctx.fill();
+      ctx.fillStyle = '#dffaf5';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('리은결', 0, 18);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // 말풍선 그리기
+  function drawSpeechBubble(ctx, x, y, text, style) {
+    if (!text) return;
+    ctx.save();
+    ctx.font = 'bold 13px sans-serif';
+    const paddingX = 12;
+    const textW = ctx.measureText(text).width;
+    const boxW = Math.max(66, textW + paddingX * 2);
+    const boxH = 30;
+    const bx = Math.max(12, Math.min(W - boxW - 12, x - boxW / 2));
+    const by = Math.max(16, y - boxH - 10);
+
+    let bg = '#ffffff';
+    let border = '#4a5568';
+    let fg = '#22262e';
+
+    if (style === 'dialect') {
+      bg = '#e7faf7'; border = '#2bb6a8'; fg = '#15544d';
+    } else if (style === 'food') {
+      bg = '#fff4e8'; border = '#e8823c'; fg = '#6e3813';
+    } else if (style === 'leisure') {
+      bg = '#fff0f4'; border = '#d95b7a'; fg = '#6e1e34';
+    } else if (style === 'bad') {
+      bg = '#fff0f0'; border = '#d94c4c'; fg = '#7a1c1c';
+    } else if (style === 'eungyeol') {
+      bg = '#f0fcf9'; border = '#3b9b8e'; fg = '#1a4740';
+    }
+
+    ctx.shadowColor = 'rgba(0,0,0,0.12)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 3;
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 2;
+    roundRect(ctx, bx, by, boxW, boxH, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowColor = 'transparent';
+
+    // 꼬리
+    const tailX = Math.max(bx + 14, Math.min(bx + boxW - 14, x));
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.moveTo(tailX - 6, by + boxH - 1);
+    ctx.lineTo(tailX + 6, by + boxH - 1);
+    ctx.lineTo(tailX, by + boxH + 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.beginPath();
+    ctx.moveTo(tailX - 6, by + boxH);
+    ctx.lineTo(tailX, by + boxH + 7);
+    ctx.lineTo(tailX + 6, by + boxH);
+    ctx.stroke();
+
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, bx + boxW / 2, by + boxH / 2 + 1);
+    ctx.restore();
+  }
+
+  // 수집 코인 그리기
+  function drawCoin(ctx, coinObj, time) {
+    const { x, y, data, isNew } = coinObj;
+    const bob = Math.sin(time * 5 + x * 0.03) * 4;
+    const cy = y + bob;
+    const cat = window.EungyeolGame.DATA.CATEGORIES[data.category];
+
+    ctx.save();
+    ctx.translate(x, cy);
+
+    // 반짝임 후광
+    ctx.fillStyle = isNew ? 'rgba(255, 224, 102, 0.35)' : 'rgba(255, 255, 255, 0.28)';
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 코인 배지 바탕
+    ctx.fillStyle = cat.bg;
+    ctx.strokeStyle = cat.color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 19, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 내부 픽셀/심볼 아이콘
+    drawCoinIcon(ctx, data.sprite, 0, 0);
+
+    // NEW 도감 표시
+    if (isNew) {
+      ctx.fillStyle = '#e0533c';
+      roundRect(ctx, -15, -31, 30, 13, 6);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('NEW', 0, -22);
+    }
+
+    // 코인 이름 라벨
+    ctx.fillStyle = 'rgba(25, 28, 36, 0.78)';
+    ctx.font = 'bold 10px sans-serif';
+    const labelW = ctx.measureText(data.name).width + 10;
+    roundRect(ctx, -labelW / 2, 21, labelW, 15, 6);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.fillText(data.name, 0, 32);
+
+    ctx.restore();
+  }
+
+  function drawCoinIcon(ctx, sprite, cx, cy) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    switch (sprite) {
+      case 'icecream':
+        ctx.fillStyle = '#e0a96d';
+        ctx.beginPath(); ctx.moveTo(-6, 1); ctx.lineTo(6, 1); ctx.lineTo(0, 12); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ff9cb5';
+        ctx.beginPath(); ctx.arc(0, -3, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff5f8';
+        ctx.beginPath(); ctx.arc(-2, -6, 3, 0, Math.PI * 2); ctx.fill();
+        break;
+      case 'phone':
+        ctx.fillStyle = '#334155';
+        roundRect(ctx, -6, -10, 12, 20, 2); ctx.fill();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(-4, -7, 8, 12);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-1.5, 7, 3, 1.5);
+        break;
+      case 'donut':
+        ctx.fillStyle = '#d98a4e';
+        ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f27999';
+        ctx.beginPath(); ctx.arc(0, -1, 8.5, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#e3f7f4';
+        ctx.beginPath(); ctx.arc(0, 0, 3.8, 0, Math.PI * 2); ctx.fill();
+        break;
+      case 'scale':
+        ctx.fillStyle = '#5bb5a2';
+        roundRect(ctx, -9, -8, 18, 16, 4); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-6, -5, 12, 6);
+        ctx.fillStyle = '#e0533c';
+        ctx.fillRect(-1, -4, 2, 4);
+        break;
+      case 'drink':
+        ctx.fillStyle = '#f5a623';
+        roundRect(ctx, -6, -5, 12, 15, 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-7, -7, 14, 3);
+        ctx.strokeStyle = '#e0533c';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(2, -7); ctx.lineTo(5, -13); ctx.stroke();
+        break;
+      case 'lunchbox':
+        ctx.fillStyle = '#d96b43';
+        roundRect(ctx, -9, -6, 18, 13, 3); ctx.fill();
+        ctx.fillStyle = '#fff9ec';
+        ctx.fillRect(-7, -4, 7, 9);
+        ctx.fillStyle = '#7bbf6a';
+        ctx.fillRect(1, -4, 6, 4);
+        ctx.fillStyle = '#f5c04e';
+        ctx.fillRect(1, 1, 6, 4);
+        break;
+      case 'badge':
+        ctx.fillStyle = '#e06d53';
+        ctx.beginPath();
+        ctx.arc(-4, -2, 5, 0, Math.PI * 2);
+        ctx.arc(4, -2, 5, 0, Math.PI * 2);
+        ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.lineTo(0, 10);
+        ctx.fill();
+        break;
+      case 'noodle':
+        ctx.fillStyle = '#526275';
+        ctx.beginPath(); ctx.arc(0, 1, 10, 0, Math.PI); ctx.fill();
+        ctx.fillStyle = '#e8d5b7';
+        ctx.beginPath(); ctx.ellipse(0, 1, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(3, -1, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f5b82e';
+        ctx.beginPath(); ctx.arc(3, -1, 1.5, 0, Math.PI * 2); ctx.fill();
+        break;
+      case 'tofu':
+        ctx.fillStyle = '#e8a848';
+        ctx.beginPath(); ctx.moveTo(-10, 7); ctx.lineTo(10, 7); ctx.lineTo(0, -9); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fffdf7';
+        ctx.beginPath(); ctx.moveTo(-5, 5); ctx.lineTo(5, 5); ctx.lineTo(0, -3); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#d9483b';
+        ctx.fillRect(-3, 0, 6, 3);
+        break;
+      case 'roll':
+        ctx.fillStyle = '#c47b3f';
+        roundRect(ctx, -10, -5, 20, 10, 5); ctx.fill();
+        ctx.fillStyle = '#fffdf7';
+        ctx.beginPath(); ctx.arc(-7, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d94c3d';
+        ctx.fillRect(-2, -3, 8, 2);
+        break;
+      case 'corn':
+        ctx.fillStyle = '#f5c842';
+        ctx.beginPath(); ctx.ellipse(0, 0, 10, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#d49a1a';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(-6, -2); ctx.lineTo(6, -2); ctx.moveTo(-6, 2); ctx.lineTo(6, 2); ctx.stroke();
+        break;
+      case 'potato':
+        ctx.fillStyle = '#d4b483';
+        ctx.beginPath(); ctx.ellipse(0, 1, 9, 7, -0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#8c6e46';
+        ctx.fillRect(-3, -1, 2, 2); ctx.fillRect(3, 2, 2, 2);
+        break;
+      case 'volleyball':
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#3b82c4';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#e8a838';
+        ctx.beginPath(); ctx.moveTo(-8, -4); ctx.quadraticCurveTo(0, 4, 8, -4); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-4, 9); ctx.quadraticCurveTo(2, 0, -4, -9); ctx.stroke();
+        break;
+      case 'guitar':
+        ctx.fillStyle = '#c97838';
+        ctx.beginPath(); ctx.arc(-3, 4, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#4a2b18';
+        ctx.beginPath(); ctx.arc(-3, 4, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#6e4020';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(1, 0); ctx.lineTo(9, -9); ctx.stroke();
+        break;
+      case 'yut':
+        ctx.fillStyle = '#d6a465';
+        for (let i = -1.5; i <= 1.5; i += 1) {
+          roundRect(ctx, i * 4.5 - 1.8, -9, 3.6, 18, 1.5);
+          ctx.fill();
+        }
+        break;
+      case 'mooncake':
+        ctx.fillStyle = '#f7e6c4';
+        ctx.beginPath(); ctx.ellipse(-4, 2, 6, 4.5, -0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9fd19b';
+        ctx.beginPath(); ctx.ellipse(4, 3, 6, 4.5, 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f5a9b8';
+        ctx.beginPath(); ctx.ellipse(0, -4, 6, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+        break;
+      case 'moon':
+        ctx.fillStyle = '#f7cf52';
+        ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(214, 158, 36, 0.45)';
+        ctx.beginPath(); ctx.arc(-3, -2, 3, 0, Math.PI * 2); ctx.arc(3, 3, 2, 0, Math.PI * 2); ctx.fill();
+        break;
+      case 'notebook':
+        ctx.fillStyle = '#3b9b8e';
+        roundRect(ctx, -8, -10, 16, 20, 2); ctx.fill();
+        ctx.fillStyle = '#fff9ec';
+        ctx.fillRect(-4, -7, 9, 14);
+        ctx.fillStyle = '#e06d53';
+        ctx.fillRect(-2, -3, 5, 2); ctx.fillRect(-2, 1, 5, 2);
+        break;
+      default:
+        ctx.fillStyle = '#f5b82e';
+        ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 장애물 그리기 (편견 먹구름 / 외래어 폭탄)
+  function drawObstacle(ctx, obs, time) {
+    ctx.save();
+    ctx.translate(obs.x, obs.y);
+
+    if (obs.type === 'prejudice') {
+      const wobble = Math.sin(time * 6 + obs.x * 0.05) * 3;
+      ctx.translate(0, wobble);
+      // 먹구름 몸통
+      ctx.fillStyle = '#3b3e52';
+      ctx.beginPath();
+      ctx.arc(-14, 0, 16, 0, Math.PI * 2);
+      ctx.arc(0, -8, 19, 0, Math.PI * 2);
+      ctx.arc(15, 0, 15, 0, Math.PI * 2);
+      ctx.arc(0, 6, 16, 0, Math.PI * 2);
+      ctx.fill();
+      // 날카로운 시선 눈
+      ctx.fillStyle = '#ff6b6b';
+      ctx.beginPath();
+      ctx.moveTo(-11, -5); ctx.lineTo(-2, -1); ctx.lineTo(-10, 2); ctx.closePath();
+      ctx.moveTo(11, -5); ctx.lineTo(2, -1); ctx.lineTo(10, 2); ctx.closePath();
+      ctx.fill();
+      // 라벨
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('편견·동정', 0, 24);
+    } else {
+      // 외래어 폭탄
+      const pulse = 1 + Math.sin(time * 10) * 0.06;
+      ctx.scale(pulse, pulse);
+      // 도화선
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, -18);
+      ctx.quadraticCurveTo(8, -28, 14, -24);
+      ctx.stroke();
+      // 스파크
+      ctx.fillStyle = '#ff595e';
+      ctx.beginPath();
+      ctx.arc(14, -24, 4, 0, Math.PI * 2);
+      ctx.fill();
+      // 폭탄 본체
+      ctx.fillStyle = '#262936';
+      ctx.strokeStyle = '#ff595e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // 신조어 텍스트
+      ctx.fillStyle = '#ffca3a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(obs.label || 'TMI', 0, 1);
+    }
+
+    ctx.restore();
+  }
+
+  // 파티클 그리기
+  function drawParticles(ctx, particles) {
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.translate(p.x, p.y);
+      if (p.kind === 'heart') {
+        ctx.fillStyle = p.color || '#f26b83';
+        ctx.font = `bold ${p.size || 15}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('♥', 0, 0);
+      } else if (p.kind === 'note') {
+        ctx.fillStyle = p.color || '#f2b138';
+        ctx.font = `bold ${p.size || 16}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('♪', 0, 0);
+      } else if (p.kind === 'question') {
+        ctx.fillStyle = '#ff595e';
+        ctx.font = `bold ${p.size || 18}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('?', 0, 0);
+      } else if (p.kind === 'text') {
+        ctx.fillStyle = p.color || '#ffffff';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+        ctx.lineWidth = 3;
+        ctx.strokeText(p.text, 0, 0);
+        ctx.fillText(p.text, 0, 0);
+      } else if (p.kind === 'leaf') {
+        ctx.rotate(p.rot || 0);
+        ctx.fillStyle = p.color || '#d9532f';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 6, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = p.color || '#ffe066';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size || 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // 주마등 (인생게임식 회상 스냅사진 오버레이)
+  function drawReminiscence(ctx, state) {
+    // 따뜻한 세피아 필름 톤 오버레이
+    ctx.save();
+    ctx.fillStyle = 'rgba(78, 56, 34, 0.34)';
+    ctx.fillRect(0, 0, W, H);
+
+    // 필름 비네팅
+    const vig = ctx.createRadialGradient(W / 2, H / 2, 180, W / 2, H / 2, 560);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(30, 20, 10, 0.55)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    // 상단 스쳐 지나가는 폴라로이드 스냅사진들
+    const cards = state.reminisceCards || [];
+    for (let i = 0; i < cards.length; i++) {
+      const c = cards[i];
+      if (c.x < -260 || c.x > W + 260) continue;
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.rot);
+
+      // 폴라로이드 프레임
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#faf3e6';
+      roundRect(ctx, -110, -78, 220, 152, 6);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+
+      // 세피아 사진 영역
+      ctx.fillStyle = '#d9c5a7';
+      ctx.fillRect(-98, -66, 196, 94);
+      ctx.fillStyle = '#8c7256';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(c.sub, 0, -40);
+
+      // 중앙 아이콘 또는 선택 아이콘
+      if (c.sprite) {
+        drawCoinIcon(ctx, c.sprite, 0, -6);
+      } else {
+        ctx.fillStyle = '#5c4632';
+        ctx.font = '26px sans-serif';
+        ctx.fillText(c.emoji || '📷', 0, -2);
+      }
+
+      // 캡션
+      ctx.fillStyle = '#3b2e22';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(c.caption, 0, 52);
+
+      ctx.restore();
+    }
+
+    // 하단 자막 바
+    ctx.fillStyle = 'rgba(28, 20, 14, 0.72)';
+    roundRect(ctx, W / 2 - 220, H - 56, 440, 34, 17);
+    ctx.fill();
+    ctx.fillStyle = '#f9ebd2';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('함께 달린 30일의 기억이 스쳐 지나갑니다...', W / 2, H - 34);
+
+    ctx.restore();
+  }
+
+  // 배구공 패스 특수 모션 (3주차 Choice A)
+  function drawVolleyballArc(ctx, x1, y1, x2, y2, time) {
+    const t = (Math.sin(time * 4.5) + 1) / 2;
+    const bx = lerp(x1, x2, t);
+    const arc = Math.sin(t * Math.PI) * 78;
+    const by = Math.min(y1, y2) - 52 - arc;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(time * 7);
+    drawCoinIcon(ctx, 'volleyball', 0, 0);
+    ctx.restore();
+  }
+
+  return {
+    W,
+    H,
+    GROUND_Y,
+    drawBackground,
+    drawLandmark,
+    drawCharacter,
+    drawSpeechBubble,
+    drawCoin,
+    drawCoinIcon,
+    drawObstacle,
+    drawParticles,
+    drawReminiscence,
+    drawVolleyballArc
+  };
+})();
+/**
+ * 30일, 은결과의 달리기 — 핵심 게임 엔진 & UI 컨트롤러
+ */
+window.EungyeolGame = window.EungyeolGame || {};
+
+window.EungyeolGame.App = (function () {
+  const DATA = window.EungyeolGame.DATA;
+  const Audio = window.EungyeolGame.Audio;
+  const R = window.EungyeolGame.Renderer;
+
+  const STORAGE_KEY = 'eungyeol_30days_save_v1';
+  const PLAYER_X = 270;
+  const GRAVITY = 1950;
+  const JUMP_VEL = -690;
+  const DOUBLE_JUMP_VEL = -610;
+  const BASE_SPEED = 290;
+
+  // 영구 저장 데이터 (도감 & 엔딩 기록)
+  let saveData = {
+    codex: {},     // { coinId: count }
+    endings: {},   // { endingId: true }
+    runs: 0
+  };
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          saveData.codex = parsed.codex || {};
+          saveData.endings = parsed.endings || {};
+          saveData.runs = parsed.runs || 0;
+        }
+      }
+    } catch (e) {
+      // 샌드박스/프라이빗 환경에서는 메모리 내 유지
+    }
+  }
+
+  function persistSave() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  // DOM 요소 캐시
+  let canvas, ctx;
+  let els = {};
+
+  // 게임 런타임 상태
+  let state = null;
+  let lastTimestamp = 0;
+  let animFrameId = null;
+
+  function createInitialState() {
+    return {
+      phase: 'title', // title | playing | slowmo | choice | paused | reminisce | ending
+      time: 0,
+      day: 1,
+      week: 1,
+      scroll: 0,
+      speed: BASE_SPEED,
+      timeScale: 1,
+      slowMoTarget: 1,
+
+      // 핵심 3대 스탯
+      affection: 45,
+      understanding: 0,
+      stamina: 100,
+
+      // 디버프 & 특수 효과 플래그
+      awkwardDebuff: false,
+      awkwardTick: 0,
+      awkwardCount: 0,
+      restTimer: 0,
+      talkLockTimer: 0,
+      volleyballActive: false,
+      hideGuitarWeek3: false,
+      lonelyMusic: false,
+      cookingPromise: false,
+      companionKey: false,
+      finalPromise: null,
+      screenShake: 0,
+
+      // 주인공 물리
+      playerY: R.GROUND_Y,
+      playerVy: 0,
+      jumpsLeft: 2,
+      coyoteTimer: 0,
+      jumpBufferTimer: 0,
+      hitFlash: 0,
+      runPhase: 0,
+
+      // 리은결 상태
+      eungyeolX: PLAYER_X + 68,
+      eungyeolY: R.GROUND_Y,
+      eungyeolVy: 0,
+      eungyeolOffsetImpulse: 0,
+      eungyeolExpr: 'normal',
+      eungyeolExprTimer: 0,
+      playerExpr: 'normal',
+      playerExprTimer: 0,
+
+      // 말풍선
+      playerBubble: { text: '', timer: 0, style: 'default' },
+      eungyeolBubble: { text: '', timer: 0, style: 'eungyeol' },
+
+      // 쿨타임 행동 버튼
+      cooldowns: {
+        talk: { cur: 0, max: 5.5 },
+        play: { cur: 0, max: 10.5 },
+        rest: { cur: 0, max: 7.0 }
+      },
+      talkIndex: 0,
+      playIndex: 0,
+
+      // 오브젝트 풀
+      coins: [],
+      obstacles: [],
+      particles: [],
+      landmarks: [],
+      nextCoinTimer: 1.0,
+      nextObstacleTimer: 2.6,
+      leafTimer: 0,
+
+      // 이벤트 시스템
+      eventsDone: {},
+      activeEvent: null,
+      activeEventEndDay: 0,
+      choiceSlowMoTimer: 0,
+      snapshots: [], // 주마등용 스냅사진 데이터
+
+      // 회차 통계 (칭호 판정용)
+      runCodexSet: {},
+      coinsByCategory: { dialect: 0, food: 0, leisure: 0 },
+      totalCoins: 0,
+      obstacleHits: 0,
+      ignoredEvents: 0,
+      playActionCount: 0,
+
+      // 주마등 & 엔딩 연출
+      busStopX: null,
+      reminisceTimer: 0,
+      reminisceCards: [],
+      ending: null,
+      endingTimer: 0,
+      endingCardShown: false,
+      epilogueSeasonIndex: 0
+    };
+  }
+
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function init() {
+    loadSave();
+    canvas = document.getElementById('game-canvas');
+    ctx = canvas.getContext('2d');
+    setupHiDPI();
+    cacheElements();
+    bindEvents();
+
+    state = createInitialState();
+    updateTitleStats();
+    updateHUD();
+
+    lastTimestamp = performance.now();
+    animFrameId = requestAnimationFrame(loop);
+  }
+
+  function setupHiDPI() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = R.W * dpr;
+    canvas.height = R.H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function cacheElements() {
+    const ids = [
+      'title-screen', 'btn-start', 'btn-title-codex', 'title-codex-count', 'title-ending-count',
+      'hud-top', 'hud-day-text', 'hud-stage-text', 'hud-progress-fill',
+      'gauge-affection-fill', 'gauge-affection-val',
+      'gauge-understanding-fill', 'gauge-understanding-val',
+      'gauge-stamina-fill', 'gauge-stamina-val', 'stamina-box',
+      'debuff-banner', 'event-banner', 'stage-toast',
+      'btn-sound', 'btn-codex', 'btn-pause',
+      'controls-bar', 'btn-jump', 'btn-choice', 'choice-timer-fill',
+      'btn-talk', 'cd-talk', 'lock-talk',
+      'btn-play', 'cd-play',
+      'btn-rest', 'cd-rest',
+      'choice-modal', 'choice-scene-title', 'choice-prompt', 'choice-buttons',
+      'pause-modal', 'btn-resume', 'btn-pause-codex', 'btn-restart-from-pause',
+      'codex-modal', 'btn-close-codex', 'codex-grid', 'codex-summary', 'codex-tabs',
+      'reminisce-skip', 'btn-skip-reminisce',
+      'ending-overlay', 'ending-badge', 'ending-title', 'ending-quote',
+      'ending-stat-affection', 'ending-stat-understanding', 'ending-stat-coins', 'ending-stat-hits',
+      'ending-titles-list', 'btn-ending-retry', 'btn-ending-codex', 'btn-ending-watch',
+      'ending-watch-bar', 'btn-ending-show-card', 'epilogue-season-banner'
+    ];
+    ids.forEach(id => {
+      els[id] = document.getElementById(id);
+    });
+  }
+
+  function bindEvents() {
+    window.addEventListener('resize', setupHiDPI);
+
+    // 시작 & 메뉴
+    els['btn-start'].addEventListener('click', () => {
+      Audio.ensureContext();
+      startGame();
+    });
+    els['btn-title-codex'].addEventListener('click', () => openCodex());
+    els['btn-codex'].addEventListener('click', () => openCodex());
+    els['btn-pause-codex'].addEventListener('click', () => openCodex());
+    els['btn-ending-codex'].addEventListener('click', () => openCodex());
+    els['btn-close-codex'].addEventListener('click', () => closeCodex());
+
+    els['btn-sound'].addEventListener('click', () => {
+      Audio.ensureContext();
+      const muted = Audio.setMuted(!Audio.isMuted());
+      els['btn-sound'].textContent = muted ? '🔇' : '🔊';
+      els['btn-sound'].setAttribute('aria-label', muted ? '소리 켜기' : '소리 끄기');
+    });
+
+    els['btn-pause'].addEventListener('click', () => togglePause());
+    els['btn-resume'].addEventListener('click', () => togglePause());
+    els['btn-restart-from-pause'].addEventListener('click', () => {
+      els['pause-modal'].classList.add('hidden');
+      startGame();
+    });
+
+    // 조작 버튼 (터치/마우스 즉각 반응)
+    const bindPress = (el, fn) => {
+      el.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        Audio.ensureContext();
+        fn();
+      });
+    };
+
+    bindPress(els['btn-jump'], () => requestJump());
+    bindPress(els['btn-choice'], () => triggerChoiceModal());
+    bindPress(els['btn-talk'], () => doActionTalk());
+    bindPress(els['btn-play'], () => doActionPlay());
+    bindPress(els['btn-rest'], () => doActionRest());
+
+    // 주마등 건너뛰기 & 엔딩 버튼
+    els['btn-skip-reminisce'].addEventListener('click', () => startEndingSequence());
+    els['btn-ending-retry'].addEventListener('click', () => startGame());
+    els['btn-ending-watch'].addEventListener('click', () => {
+      els['ending-overlay'].classList.add('hidden');
+      els['ending-watch-bar'].classList.remove('hidden');
+    });
+    els['btn-ending-show-card'].addEventListener('click', () => {
+      els['ending-watch-bar'].classList.add('hidden');
+      els['ending-overlay'].classList.remove('hidden');
+    });
+
+    // 도감 카테고리 탭
+    els['codex-tabs'].addEventListener('click', e => {
+      const btn = e.target.closest('[data-cat]');
+      if (!btn) return;
+      els['codex-tabs'].querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderCodexGrid(btn.dataset.cat);
+    });
+
+    // 키보드 단축키
+    window.addEventListener('keydown', e => {
+      if (els['codex-modal'] && !els['codex-modal'].classList.contains('hidden')) {
+        if (e.code === 'Escape') closeCodex();
+        return;
+      }
+      if (state.phase === 'title') {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          Audio.ensureContext();
+          startGame();
+        }
+        return;
+      }
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        if (state.phase === 'playing' || state.phase === 'paused') {
+          togglePause();
+        }
+        return;
+      }
+      if (state.phase !== 'playing') return;
+
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        Audio.ensureContext();
+        requestJump();
+      } else if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'ArrowRight') {
+        if (state.activeEvent) {
+          e.preventDefault();
+          triggerChoiceModal();
+        }
+      } else if (e.code === 'Digit1' || e.code === 'KeyJ') {
+        doActionTalk();
+      } else if (e.code === 'Digit2' || e.code === 'KeyK') {
+        doActionPlay();
+      } else if (e.code === 'Digit3' || e.code === 'KeyL') {
+        doActionRest();
+      }
+    });
+  }
+
+  function startGame() {
+    state = createInitialState();
+    state.phase = 'playing';
+
+    els['title-screen'].classList.add('hidden');
+    els['ending-overlay'].classList.add('hidden');
+    els['ending-watch-bar'].classList.add('hidden');
+    els['epilogue-season-banner'].classList.add('hidden');
+    els['choice-modal'].classList.add('hidden');
+    els['pause-modal'].classList.add('hidden');
+    els['reminisce-skip'].classList.add('hidden');
+    els['hud-top'].classList.remove('hidden');
+    els['controls-bar'].classList.remove('hidden');
+    els['event-banner'].classList.add('hidden');
+    els['debuff-banner'].classList.add('hidden');
+
+    Audio.setMood('bright');
+    showStageToast(DATA.STAGES[0]);
+    setEungyeolBubble('반가워요! 30일 동안 잘 부탁해요!', 3.2, 'eungyeol');
+    updateHUD();
+  }
+
+  function togglePause() {
+    if (state.phase === 'playing') {
+      state.phase = 'paused';
+      els['pause-modal'].classList.remove('hidden');
+    } else if (state.phase === 'paused') {
+      state.phase = 'playing';
+      els['pause-modal'].classList.add('hidden');
+      lastTimestamp = performance.now();
+    }
+  }
+
+  // ===== 도감 UI =====
+  let phaseBeforeCodex = null;
+
+  function openCodex() {
+    if (state.phase === 'playing') {
+      phaseBeforeCodex = 'playing';
+      state.phase = 'paused';
+    } else {
+      phaseBeforeCodex = null;
+    }
+    const activeTab = els['codex-tabs'].querySelector('.tab-btn.active');
+    renderCodexGrid(activeTab ? activeTab.dataset.cat : 'all');
+    els['codex-modal'].classList.remove('hidden');
+  }
+
+  function closeCodex() {
+    els['codex-modal'].classList.add('hidden');
+    if (phaseBeforeCodex === 'playing') {
+      state.phase = 'playing';
+      lastTimestamp = performance.now();
+    }
+    phaseBeforeCodex = null;
+  }
+
+  function renderCodexGrid(filterCat) {
+    const discoveredCount = Object.keys(saveData.codex).length;
+    const totalCount = DATA.COINS.length;
+    const pct = Math.round((discoveredCount / totalCount) * 100);
+    els['codex-summary'].textContent = `수집률 ${discoveredCount} / ${totalCount} (${pct}%)`;
+
+    const list = DATA.COINS.filter(c => filterCat === 'all' || c.category === filterCat);
+    els['codex-grid'].innerHTML = '';
+
+    list.forEach(coin => {
+      const count = saveData.codex[coin.id] || 0;
+      const unlocked = count > 0;
+      const cat = DATA.CATEGORIES[coin.category];
+
+      const card = document.createElement('div');
+      card.className = 'codex-card' + (unlocked ? ' unlocked' : ' locked');
+
+      const miniCanvas = document.createElement('canvas');
+      miniCanvas.width = 48;
+      miniCanvas.height = 48;
+      const mctx = miniCanvas.getContext('2d');
+      mctx.fillStyle = unlocked ? cat.bg : '#e4e7ec';
+      mctx.beginPath();
+      mctx.arc(24, 24, 21, 0, Math.PI * 2);
+      mctx.fill();
+      if (unlocked) {
+        mctx.save();
+        mctx.translate(24, 24);
+        mctx.scale(1.2, 1.2);
+        R.drawCoinIcon(mctx, coin.sprite, 0, 0);
+        mctx.restore();
+      } else {
+        mctx.fillStyle = '#9aa3b2';
+        mctx.font = 'bold 20px sans-serif';
+        mctx.textAlign = 'center';
+        mctx.textBaseline = 'middle';
+        mctx.fillText('?', 24, 25);
+      }
+
+      const info = document.createElement('div');
+      info.className = 'codex-info';
+      info.innerHTML = unlocked
+        ? `<div class="codex-head"><span class="codex-name">${coin.name}</span><span class="codex-cat" style="background:${cat.bg};color:${cat.color}">${cat.label}</span></div>
+           <div class="codex-meaning">${coin.meaning}</div>
+           <div class="codex-desc">${coin.desc}</div>
+           <div class="codex-count">획득 ${count}회 · ${coin.weeks.map(w => w + '주차').join(', ')}</div>`
+        : `<div class="codex-head"><span class="codex-name">???</span><span class="codex-cat">${cat.label}</span></div>
+           <div class="codex-meaning">아직 발견하지 못한 문화 코인</div>
+           <div class="codex-desc">${coin.weeks.map(w => w + '주차').join(', ')} 구간에서 점프해 찾아보세요!</div>`;
+
+      card.appendChild(miniCanvas);
+      card.appendChild(info);
+      els['codex-grid'].appendChild(card);
+    });
+  }
+
+  function updateTitleStats() {
+    const discovered = Object.keys(saveData.codex).length;
+    const endingsUnlocked = Object.keys(saveData.endings).length;
+    els['title-codex-count'].textContent = `${discovered} / ${DATA.COINS.length}`;
+    els['title-ending-count'].textContent = `${endingsUnlocked} / 3`;
+  }
+
+  // ===== 조작 & 행동 버튼 =====
+  function requestJump() {
+    if (state.phase !== 'playing') return;
+    state.jumpBufferTimer = 0.11;
+    tryExecuteJump();
+  }
+
+  function tryExecuteJump() {
+    if (state.jumpBufferTimer <= 0) return;
+    const onGround = state.playerY >= R.GROUND_Y - 1;
+    if (onGround || state.coyoteTimer > 0) {
+      state.playerVy = JUMP_VEL;
+      state.jumpsLeft = 1;
+      state.coyoteTimer = 0;
+      state.jumpBufferTimer = 0;
+      Audio.playJump(false);
+      spawnBurst(PLAYER_X, R.GROUND_Y, '#ffffff', 5);
+    } else if (state.jumpsLeft > 0) {
+      state.playerVy = DOUBLE_JUMP_VEL;
+      state.jumpsLeft = 0;
+      state.jumpBufferTimer = 0;
+      Audio.playJump(true);
+      spawnBurst(PLAYER_X, state.playerY, '#ffe082', 7);
+    }
+  }
+
+  function doActionTalk() {
+    if (state.phase !== 'playing') return;
+    if (state.talkLockTimer > 0) return;
+    const cd = state.cooldowns.talk;
+    if (cd.cur > 0) return;
+
+    cd.cur = cd.max;
+    const line = DATA.TALK_LINES[state.talkIndex % DATA.TALK_LINES.length];
+    state.talkIndex++;
+
+    Audio.playAction('talk');
+    setPlayerBubble(line.player, 2.3, 'dialect');
+    setTimeout(() => {
+      if (state && state.phase === 'playing') {
+        setEungyeolBubble(line.eungyeol, 2.2, 'eungyeol');
+      }
+    }, 450);
+
+    addStat('affection', 3);
+    addStat('understanding', 3.5);
+    addStat('stamina', -4);
+    state.eungyeolExpr = 'happy';
+    state.eungyeolExprTimer = 1.8;
+    spawnFloatingText(PLAYER_X, state.playerY - 76, '문화어 연습! +호감 +이해', '#2bb6a8');
+    spawnHeartOrNote(state.eungyeolX, state.eungyeolY - 60, 'heart');
+  }
+
+  function doActionPlay() {
+    if (state.phase !== 'playing') return;
+    const cd = state.cooldowns.play;
+    if (cd.cur > 0) return;
+
+    cd.cur = cd.max;
+    state.playActionCount++;
+    const line = DATA.PLAY_LINES[state.playIndex % DATA.PLAY_LINES.length];
+    state.playIndex++;
+
+    Audio.playAction('play');
+    setPlayerBubble(line.player, 2.2, 'leisure');
+    setEungyeolBubble(line.eungyeol, 2.2, 'eungyeol');
+
+    addStat('affection', 8);
+    addStat('stamina', -22);
+    state.eungyeolExpr = 'happy';
+    state.eungyeolExprTimer = 2.4;
+    state.playerExpr = 'happy';
+    state.playerExprTimer = 2.4;
+    spawnFloatingText(PLAYER_X, state.playerY - 78, '함께 놀기! 호감도 +8', '#d95b7a');
+    for (let i = 0; i < 4; i++) {
+      spawnHeartOrNote(
+        (PLAYER_X + state.eungyeolX) / 2 + (Math.random() - 0.5) * 60,
+        state.playerY - 58 - Math.random() * 25,
+        i % 2 === 0 ? 'note' : 'heart'
+      );
+    }
+  }
+
+  function doActionRest() {
+    if (state.phase !== 'playing') return;
+    const cd = state.cooldowns.rest;
+    if (cd.cur > 0) return;
+
+    cd.cur = cd.max;
+    state.restTimer = 2.4;
+    Audio.playAction('rest');
+    addStat('stamina', 32);
+
+    if (state.awkwardDebuff && state.stamina >= 20) {
+      state.awkwardDebuff = false;
+      els['debuff-banner'].classList.add('hidden');
+      spawnFloatingText(PLAYER_X, state.playerY - 82, '어색한 침묵 해소! 여유 회복', '#3aa88b');
+    } else {
+      spawnFloatingText(PLAYER_X, state.playerY - 78, '잠시 숨 고르기 · 여유 +32', '#3aa88b');
+    }
+    setPlayerBubble('후~ 잠시 숨 좀 돌리고 가자.', 1.9, 'default');
+    spawnBurst(PLAYER_X, state.playerY - 30, '#8fe3cf', 10);
+  }
+
+  // ===== 분기 선택 (Choice) 이벤트 =====
+  function triggerChoiceModal() {
+    if (state.phase !== 'playing' || !state.activeEvent) return;
+    state.phase = 'slowmo';
+    state.choiceSlowMoTimer = 0.36;
+    Audio.playChoiceReady();
+  }
+
+  function openChoiceModal(ev) {
+    state.phase = 'choice';
+    els['choice-scene-title'].textContent = ev.sceneTitle;
+    els['choice-prompt'].textContent = ev.prompt;
+    els['choice-buttons'].innerHTML = '';
+
+    ev.choices.forEach(choice => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'choice-option-btn';
+      btn.innerHTML = `<span class="choice-key">${choice.key}</span><span class="choice-label">${choice.label}</span>`;
+      btn.addEventListener('click', () => resolveChoice(ev, choice));
+      els['choice-buttons'].appendChild(btn);
+    });
+
+    els['choice-modal'].classList.remove('hidden');
+  }
+
+  function resolveChoice(ev, choice) {
+    els['choice-modal'].classList.add('hidden');
+    els['event-banner'].classList.add('hidden');
+    state.eventsDone[ev.id] = choice.key;
+    state.activeEvent = null;
+    state.timeScale = 1;
+    state.phase = 'playing';
+
+    addStat('affection', choice.affection);
+    if (choice.understanding) addStat('understanding', choice.understanding);
+
+    const isPositive = choice.affection > 0;
+    Audio.playChoiceSelect(isPositive);
+
+    // 스냅사진 기록 (주마등용)
+    state.snapshots.push({
+      sub: `${ev.week}주차 · ${ev.landmark}`,
+      caption: choice.snapshot,
+      emoji: isPositive ? '✨' : '🌧️'
+    });
+
+    // 분기별 특수 효과
+    switch (choice.effect) {
+      case 'closer':
+        state.eungyeolOffsetImpulse = -38;
+        state.eungyeolExpr = 'happy';
+        state.eungyeolExprTimer = 3.5;
+        break;
+      case 'step_back':
+        state.eungyeolOffsetImpulse = 75;
+        state.eungyeolExpr = 'sad';
+        state.eungyeolExprTimer = 3.5;
+        break;
+      case 'cooking_promise':
+        state.cookingPromise = true;
+        state.eungyeolExpr = 'happy';
+        state.eungyeolExprTimer = 3.5;
+        break;
+      case 'lock_talk_3s':
+        state.talkLockTimer = 3.0;
+        state.eungyeolExpr = 'sad';
+        state.eungyeolExprTimer = 3.5;
+        break;
+      case 'volleyball_motion':
+        state.volleyballActive = true;
+        state.eungyeolExpr = 'happy';
+        state.eungyeolExprTimer = 4.0;
+        break;
+      case 'hide_guitar':
+        state.hideGuitarWeek3 = true;
+        state.eungyeolExpr = 'sad';
+        state.eungyeolExprTimer = 3.5;
+        break;
+      case 'companion_key':
+        state.companionKey = true;
+        state.eungyeolExpr = 'happy';
+        state.eungyeolExprTimer = 4.0;
+        break;
+      case 'bgm_lonely':
+        state.lonelyMusic = true;
+        Audio.setMood('lonely');
+        state.eungyeolExpr = 'sad';
+        state.eungyeolExprTimer = 4.0;
+        break;
+      case 'true_promise':
+      case 'friend_promise':
+        state.finalPromise = choice.effect;
+        state.eungyeolExpr = 'happy';
+        state.eungyeolExprTimer = 4.0;
+        break;
+      case 'formal_farewell':
+        state.finalPromise = choice.effect;
+        state.eungyeolExpr = 'sad';
+        state.eungyeolExprTimer = 4.0;
+        break;
+    }
+
+    setEungyeolBubble(choice.resultText.split('(')[0].trim().slice(0, 32), 3.4, isPositive ? 'eungyeol' : 'bad');
+    spawnFloatingText(
+      PLAYER_X + 40,
+      state.playerY - 90,
+      `${choice.affection >= 0 ? '+' : ''}${choice.affection} 호감도`,
+      isPositive ? '#e06d53' : '#64748b'
+    );
+    showToastMessage(choice.resultText);
+    lastTimestamp = performance.now();
+  }
+
+  function ignoreActiveEvent(ev) {
+    state.eventsDone[ev.id] = 'IGNORED';
+    state.activeEvent = null;
+    state.ignoredEvents++;
+    els['event-banner'].classList.add('hidden');
+
+    state.snapshots.push({
+      sub: `${ev.week}주차 · ${ev.landmark}`,
+      caption: `말없이 스쳐 지나간 ${ev.landmark}`,
+      emoji: '🍃'
+    });
+    setPlayerBubble(ev.ignoreText, 2.5, 'default');
+    showToastMessage(`선택지 미입력 — ${ev.ignoreText}`);
+  }
+
+  // ===== 스탯 & 버블 헬퍼 =====
+  function addStat(key, delta) {
+    state[key] = clamp(state[key] + delta, 0, 100);
+  }
+
+  function setPlayerBubble(text, dur, style) {
+    state.playerBubble = { text, timer: dur, style: style || 'default' };
+  }
+
+  function setEungyeolBubble(text, dur, style) {
+    state.eungyeolBubble = { text, timer: dur, style: style || 'eungyeol' };
+  }
+
+  function spawnFloatingText(x, y, text, color) {
+    state.particles.push({
+      kind: 'text', x, y, vx: 0, vy: -46, text, color, life: 1.35, maxLife: 1.35
+    });
+  }
+
+  function spawnHeartOrNote(x, y, kind) {
+    state.particles.push({
+      kind, x, y, vx: (Math.random() - 0.5) * 30, vy: -55 - Math.random() * 25,
+      size: 16, life: 1.1, maxLife: 1.1
+    });
+  }
+
+  function spawnBurst(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const spd = 40 + Math.random() * 110;
+      state.particles.push({
+        kind: 'dot', x, y,
+        vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd - 40,
+        color, size: 2.5 + Math.random() * 2.5,
+        life: 0.45 + Math.random() * 0.25, maxLife: 0.7
+      });
+    }
+  }
+
+  let toastTimer = null;
+  function showToastMessage(msg) {
+    els['stage-toast'].textContent = msg;
+    els['stage-toast'].classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      els['stage-toast'].classList.add('hidden');
+    }, 3200);
+  }
+
+  function showStageToast(stage) {
+    showToastMessage(`${stage.title} — ${stage.location}`);
+  }
+
+  // ===== 코인 & 장애물 생성기 =====
+  function pickWeightedCategory(weights) {
+    const r = Math.random();
+    if (r < weights.dialect) return 'dialect';
+    if (r < weights.dialect + weights.food) return 'food';
+    return 'leisure';
+  }
+
+  function spawnCoinPattern(stage) {
+    const cat = pickWeightedCategory(stage.coinWeights);
+    let pool = DATA.COINS.filter(c => c.category === cat && c.weeks.includes(stage.week));
+    if (stage.week === 3 && state.hideGuitarWeek3) {
+      pool = pool.filter(c => c.id !== 'guitar');
+    }
+    if (pool.length === 0) {
+      pool = DATA.COINS.filter(c => c.weeks.includes(stage.week));
+    }
+    if (pool.length === 0) pool = DATA.COINS;
+
+    // 아직 도감에 없는 코인이 있다면 적당한 확률로 등장 유도 (단, 전부 한 번에 나오지 않도록 높이 분기)
+    const coinData = pool[Math.floor(Math.random() * pool.length)];
+    const isNew = !saveData.codex[coinData.id];
+
+    // 패턴: 단발 공중 아크 / 2단 점프 하이 코인 / 2연속 코인
+    const roll = Math.random();
+    if (roll < 0.32) {
+      // 높은 2단 점프 코인 (희귀/도감 수집 재미)
+      state.coins.push({ x: R.W + 50, y: R.GROUND_Y - 195, data: coinData, isNew });
+    } else if (roll < 0.72) {
+      // 일반 1단 점프 아크 2개
+      const second = pool[Math.floor(Math.random() * pool.length)];
+      state.coins.push({ x: R.W + 50, y: R.GROUND_Y - 118, data: coinData, isNew });
+      state.coins.push({ x: R.W + 145, y: R.GROUND_Y - 148, data: second, isNew: !saveData.codex[second.id] });
+    } else {
+      // 낮은 길 + 높은 길 분기 (한 번의 런에서 선택 수집)
+      const altPool = DATA.COINS.filter(c => c.weeks.includes(stage.week) && c.id !== coinData.id);
+      const highCoin = altPool.length ? altPool[Math.floor(Math.random() * altPool.length)] : coinData;
+      state.coins.push({ x: R.W + 55, y: R.GROUND_Y - 46, data: coinData, isNew });
+      state.coins.push({ x: R.W + 85, y: R.GROUND_Y - 198, data: highCoin, isNew: !saveData.codex[highCoin.id] });
+    }
+  }
+
+  function spawnObstacle(stage) {
+    const type = Math.random() < stage.obstacleWeights.prejudice ? 'prejudice' : 'slang';
+    const labels = DATA.OBSTACLES.slang.labels;
+    const label = labels[Math.floor(Math.random() * labels.length)];
+    // 바닥 또는 낮은 공중 높이
+    const y = type === 'prejudice' && Math.random() < 0.35 ? R.GROUND_Y - 62 : R.GROUND_Y - 26;
+    state.obstacles.push({ x: R.W + 60, y, type, label, hit: false });
+  }
+
+  // ===== 메인 업데이트 =====
+  function update(rawDt) {
+    const dt = Math.min(rawDt, 0.05);
+
+    if (state.phase === 'title') {
+      state.time += dt;
+      state.scroll += 70 * dt;
+      state.runPhase += dt * 7;
+      return;
+    }
+    if (state.phase === 'paused' || state.phase === 'choice') {
+      return;
+    }
+
+    if (state.phase === 'slowmo') {
+      state.timeScale = Math.max(0.12, state.timeScale - dt * 2.6);
+      const effDt = dt * state.timeScale;
+      state.time += effDt;
+      state.scroll += state.speed * effDt;
+      state.runPhase += effDt * 12;
+      state.choiceSlowMoTimer -= dt;
+      if (state.choiceSlowMoTimer <= 0 && state.activeEvent) {
+        openChoiceModal(state.activeEvent);
+      }
+      return;
+    }
+
+    if (state.phase === 'reminisce') {
+      updateReminiscence(dt);
+      return;
+    }
+
+    if (state.phase === 'ending') {
+      updateEnding(dt);
+      return;
+    }
+
+    // === PLAYING ===
+    state.time += dt;
+    const stage = DATA.getStageForDay(state.day);
+
+    // 주차 전환 체크
+    if (stage.week !== state.week) {
+      state.week = stage.week;
+      if (state.week !== 3) state.volleyballActive = false;
+      showStageToast(stage);
+      if (!state.lonelyMusic) {
+        const moodMap = { 1: 'bright', 2: 'cafeteria', 3: 'court', 4: 'night', 5: 'autumn' };
+        Audio.setMood(moodMap[state.week] || 'bright');
+      }
+    }
+
+    // 속도 계산 (잠시 숨 고르기 시 감속, 5주차 가속)
+    let speedMult = stage.speedMult;
+    if (state.restTimer > 0) {
+      state.restTimer = Math.max(0, state.restTimer - dt);
+      speedMult *= 0.62;
+    }
+    state.speed = BASE_SPEED * speedMult;
+    state.scroll += state.speed * dt;
+    state.runPhase += dt * (11.5 * speedMult);
+
+    // 날짜 진행
+    state.day += dt / DATA.SECONDS_PER_DAY;
+    if (state.day >= DATA.TOTAL_DAYS) {
+      state.day = DATA.TOTAL_DAYS;
+      startReminiscence();
+      return;
+    }
+
+    // Day 29.2부터 결승선 정류장 등장
+    if (state.day >= 29.1 && state.busStopX === null) {
+      state.busStopX = R.W + 120;
+    }
+    if (state.busStopX !== null) {
+      state.busStopX -= state.speed * dt * 0.72;
+    }
+
+    // 마음의 여유 자연 소모 & 어색한 침묵 디버프
+    addStat('stamina', -2.35 * dt);
+    if (state.stamina <= 0 && !state.awkwardDebuff) {
+      state.awkwardDebuff = true;
+      state.awkwardCount++;
+      state.awkwardTick = 2.5;
+      Audio.playDebuff();
+      addStat('affection', -3);
+      setPlayerBubble('...어, 음... (대화 실수!)', 2.4, 'bad');
+      els['debuff-banner'].classList.remove('hidden');
+      spawnFloatingText(PLAYER_X, state.playerY - 82, '어색한 침묵 발생!', '#64748b');
+    }
+    if (state.awkwardDebuff) {
+      state.awkwardTick -= dt;
+      if (state.awkwardTick <= 0) {
+        state.awkwardTick = 3.2;
+        addStat('affection', -1.5);
+        setPlayerBubble('...아, 무슨 말을 하려 했더라...', 1.8, 'bad');
+      }
+      if (state.stamina >= 20) {
+        state.awkwardDebuff = false;
+        els['debuff-banner'].classList.add('hidden');
+      }
+    }
+
+    // 쿨타임 및 잠금 타이머 감소
+    ['talk', 'play', 'rest'].forEach(k => {
+      if (state.cooldowns[k].cur > 0) {
+        state.cooldowns[k].cur = Math.max(0, state.cooldowns[k].cur - dt);
+      }
+    });
+    if (state.talkLockTimer > 0) {
+      state.talkLockTimer = Math.max(0, state.talkLockTimer - dt);
+    }
+
+    // 주인공 점프 물리
+    if (state.playerY >= R.GROUND_Y - 0.5) {
+      state.coyoteTimer = 0.09;
+      state.jumpsLeft = 2;
+    } else {
+      state.coyoteTimer = Math.max(0, state.coyoteTimer - dt);
+    }
+    if (state.jumpBufferTimer > 0) {
+      state.jumpBufferTimer = Math.max(0, state.jumpBufferTimer - dt);
+      tryExecuteJump();
+    }
+    state.playerVy += GRAVITY * dt;
+    state.playerY += state.playerVy * dt;
+    if (state.playerY >= R.GROUND_Y) {
+      state.playerY = R.GROUND_Y;
+      state.playerVy = 0;
+    }
+    if (state.hitFlash > 0) state.hitFlash = Math.max(0, state.hitFlash - dt);
+    if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - dt);
+
+    // 호감도에 따른 리은결의 실시간 물리적 거리 계산!
+    // 호감도 80~100 -> 나란히 뛰기 (PLAYER_X + 52)
+    // 호감도 40~79  -> 적당한 거리 (PLAYER_X + 100 ~ PLAYER_X - 40)
+    // 호감도 0~39   -> 저만치 떨어져 혼자 걷기 (PLAYER_X - 180)
+    let targetEungyeolX;
+    if (state.affection >= 75) {
+      targetEungyeolX = PLAYER_X + 54;
+    } else if (state.affection >= 40) {
+      const t = (state.affection - 40) / 35; // 0..1
+      targetEungyeolX = (PLAYER_X - 95) + t * (54 + 95);
+    } else {
+      const t = state.affection / 40; // 0..1
+      targetEungyeolX = (PLAYER_X - 185) + t * 90;
+    }
+    state.eungyeolOffsetImpulse *= Math.pow(0.25, dt);
+    const desiredX = clamp(targetEungyeolX - state.eungyeolOffsetImpulse, 62, PLAYER_X + 58);
+    state.eungyeolX += (desiredX - state.eungyeolX) * Math.min(1, dt * 3.5);
+
+    // 은결도 친밀할 때는 주인공 점프에 맞춰 가볍게 뜀
+    if (state.affection >= 65 && state.playerY < R.GROUND_Y - 35 && state.eungyeolY >= R.GROUND_Y - 1) {
+      state.eungyeolVy = JUMP_VEL * 0.72;
+    }
+    state.eungyeolVy += GRAVITY * dt;
+    state.eungyeolY += state.eungyeolVy * dt;
+    if (state.eungyeolY >= R.GROUND_Y) {
+      state.eungyeolY = R.GROUND_Y;
+      state.eungyeolVy = 0;
+    }
+
+    // 표정 타이머
+    if (state.eungyeolExprTimer > 0) {
+      state.eungyeolExprTimer -= dt;
+      if (state.eungyeolExprTimer <= 0) state.eungyeolExpr = 'normal';
+    }
+    if (state.playerExprTimer > 0) {
+      state.playerExprTimer -= dt;
+      if (state.playerExprTimer <= 0) state.playerExpr = 'normal';
+    }
+
+    // 말풍선 타이머
+    if (state.playerBubble.timer > 0) state.playerBubble.timer -= dt;
+    if (state.eungyeolBubble.timer > 0) state.eungyeolBubble.timer -= dt;
+
+    // 이벤트 체크
+    for (let i = 0; i < DATA.EVENTS.length; i++) {
+      const ev = DATA.EVENTS[i];
+      if (!state.eventsDone[ev.id] && !state.activeEvent && state.day >= ev.triggerDay) {
+        state.activeEvent = ev;
+        state.activeEventEndDay = ev.triggerDay + ev.windowDays;
+        state.landmarks.push({ x: R.W + 40, label: ev.landmark });
+        els['event-banner'].textContent = `★ ${ev.landmark} 이벤트! 우측 하단 [선택] 버튼을 누르세요 (E)`;
+        els['event-banner'].classList.remove('hidden');
+        Audio.playChoiceReady();
+        break;
+      }
+    }
+    if (state.activeEvent && state.day >= state.activeEventEndDay) {
+      ignoreActiveEvent(state.activeEvent);
+    }
+
+    // 랜드마크 스크롤
+    for (let i = state.landmarks.length - 1; i >= 0; i--) {
+      state.landmarks[i].x -= state.speed * dt * 0.78;
+      if (state.landmarks[i].x < -200) state.landmarks.splice(i, 1);
+    }
+
+    // 코인 & 장애물 생성 (이벤트 구간 막바지/결승 직전엔 스폰 완화)
+    if (state.day < 29.2) {
+      state.nextCoinTimer -= dt;
+      if (state.nextCoinTimer <= 0) {
+        spawnCoinPattern(stage);
+        state.nextCoinTimer = 1.65 + Math.random() * 0.85;
+      }
+      state.nextObstacleTimer -= dt;
+      if (state.nextObstacleTimer <= 0) {
+        spawnObstacle(stage);
+        const baseGap = stage.week === 5 ? 2.15 : 2.75;
+        state.nextObstacleTimer = baseGap + Math.random() * 1.15;
+      }
+    }
+
+    // 가을 낙엽 파티클 (4~5주차)
+    if (stage.week >= 4) {
+      state.leafTimer -= dt;
+      if (state.leafTimer <= 0) {
+        state.leafTimer = stage.week === 5 ? 0.18 : 0.42;
+        state.particles.push({
+          kind: 'leaf',
+          x: R.W + 10,
+          y: 30 + Math.random() * 240,
+          vx: -110 - Math.random() * 70,
+          vy: 35 + Math.random() * 35,
+          rot: Math.random() * Math.PI,
+          color: Math.random() < 0.5 ? '#d9532f' : '#f2a93b',
+          life: 6, maxLife: 6
+        });
+      }
+    }
+
+    // 코인 이동 & 충돌 판정
+    const pCx = PLAYER_X;
+    const pCy = state.playerY - 34;
+    for (let i = state.coins.length - 1; i >= 0; i--) {
+      const c = state.coins[i];
+      c.x -= state.speed * dt;
+      const dx = c.x - pCx;
+      const dy = c.y - pCy;
+      if (dx * dx + dy * dy < 42 * 42) {
+        collectCoin(c.data);
+        state.coins.splice(i, 1);
+        continue;
+      }
+      if (c.x < -60) state.coins.splice(i, 1);
+    }
+
+    // 장애물 이동 & 충돌 판정
+    for (let i = state.obstacles.length - 1; i >= 0; i--) {
+      const o = state.obstacles[i];
+      o.x -= state.speed * dt;
+      if (!o.hit && state.hitFlash <= 0) {
+        const dx = o.x - pCx;
+        const dy = o.y - (state.playerY - 26);
+        if (Math.abs(dx) < 28 && Math.abs(dy) < 30) {
+          o.hit = true;
+          hitObstacle(o);
+        }
+      }
+      if (o.x < -80) state.obstacles.splice(i, 1);
+    }
+
+    // 파티클 업데이트
+    updateParticles(dt);
+    updateHUD();
+  }
+
+  function collectCoin(coinData) {
+    Audio.playCoin(coinData.category);
+    state.totalCoins++;
+    state.coinsByCategory[coinData.category]++;
+
+    const isFirstInRun = !state.runCodexSet[coinData.id];
+    state.runCodexSet[coinData.id] = true;
+
+    // 영구 도감 등록
+    const wasNewGlobal = !saveData.codex[coinData.id];
+    saveData.codex[coinData.id] = (saveData.codex[coinData.id] || 0) + 1;
+    persistSave();
+
+    addStat('affection', coinData.affection);
+    addStat('understanding', isFirstInRun ? coinData.understanding : 1.5);
+    if (coinData.stamina) addStat('stamina', coinData.stamina);
+
+    // 머리 위에 1.4초간 뜻풀이 말풍선 표시
+    setPlayerBubble(coinData.bubble, 1.5, coinData.category);
+    state.eungyeolExpr = 'happy';
+    state.eungyeolExprTimer = 1.2;
+
+    const cat = DATA.CATEGORIES[coinData.category];
+    spawnBurst(PLAYER_X + 10, state.playerY - 40, cat.color, 9);
+    if (wasNewGlobal) {
+      spawnFloatingText(PLAYER_X, state.playerY - 82, `★ 도감 등록: ${coinData.name}!`, '#f59e0b');
+    } else if (coinData.category === 'food') {
+      spawnFloatingText(PLAYER_X, state.playerY - 76, `여유 +${coinData.stamina}`, '#e8823c');
+    } else if (coinData.category === 'leisure') {
+      spawnFloatingText(PLAYER_X, state.playerY - 76, `호감도 +${coinData.affection}`, '#d95b7a');
+    }
+  }
+
+  function hitObstacle(obs) {
+    Audio.playHit();
+    state.obstacleHits++;
+    state.hitFlash = 1.3;
+    state.screenShake = 0.28;
+    state.eungyeolOffsetImpulse = 58;
+
+    const def = DATA.OBSTACLES[obs.type];
+    addStat('affection', def.affectionPenalty);
+    addStat('stamina', def.staminaPenalty);
+
+    const pLine = def.playerBubbles[Math.floor(Math.random() * def.playerBubbles.length)];
+    const eLine = def.eungyeolBubbles[Math.floor(Math.random() * def.eungyeolBubbles.length)];
+
+    setPlayerBubble(pLine, 2.2, 'bad');
+    setEungyeolBubble(eLine, 2.2, 'bad');
+
+    if (obs.type === 'slang') {
+      state.eungyeolExpr = 'confused';
+      state.eungyeolExprTimer = 2.4;
+      for (let i = 0; i < 3; i++) {
+        state.particles.push({
+          kind: 'question',
+          x: state.eungyeolX + (i - 1) * 18,
+          y: state.eungyeolY - 72 - i * 6,
+          vx: (i - 1) * 12, vy: -35, size: 18, life: 1.3, maxLife: 1.3
+        });
+      }
+      spawnFloatingText(PLAYER_X, state.playerY - 82, '대화 단절! 호감도 -5', '#ef4444');
+    } else {
+      state.eungyeolExpr = 'sad';
+      state.eungyeolExprTimer = 2.4;
+      spawnFloatingText(PLAYER_X, state.playerY - 82, '편견 충돌! 호감도 -7', '#ef4444');
+    }
+  }
+
+  function updateParticles(dt) {
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += (p.vx || 0) * dt;
+      p.y += (p.vy || 0) * dt;
+      if (p.kind === 'leaf') {
+        p.rot += dt * 2.4;
+        p.y += Math.sin(state.time * 4 + i) * 18 * dt;
+      }
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+  }
+
+  // ===== 주마등 (회상 시퀀스) =====
+  function startReminiscence() {
+    state.phase = 'reminisce';
+    state.activeEvent = null;
+    state.coins = [];
+    state.obstacles = [];
+    state.reminisceTimer = 0;
+
+    els['controls-bar'].classList.add('hidden');
+    els['event-banner'].classList.add('hidden');
+    els['debuff-banner'].classList.add('hidden');
+    els['reminisce-skip'].classList.remove('hidden');
+
+    Audio.setMood('reminisce');
+
+    // 폴라로이드 카드 생성 (선택 스냅사진 + 수집한 대표 문화 코인들)
+    const cards = [];
+    const chosenSnaps = state.snapshots.slice();
+    const collectedIds = Object.keys(state.runCodexSet);
+
+    let cursorX = R.W + 130;
+    chosenSnaps.forEach((snap, idx) => {
+      cards.push({
+        x: cursorX,
+        y: 122 + (idx % 2) * 34,
+        rot: (idx % 2 === 0 ? -1 : 1) * 0.06,
+        sub: snap.sub,
+        caption: snap.caption,
+        emoji: snap.emoji
+      });
+      cursorX += 265;
+      if (collectedIds[idx]) {
+        const coin = DATA.getCoinById(collectedIds[idx]);
+        if (coin) {
+          cards.push({
+            x: cursorX,
+            y: 130 + ((idx + 1) % 2) * 32,
+            rot: (idx % 2 === 0 ? 1 : -1) * 0.05,
+            sub: `수집한 문화 · ${DATA.CATEGORIES[coin.category].label}`,
+            caption: `${coin.name} (${coin.meaning})`,
+            sprite: coin.sprite
+          });
+          cursorX += 260;
+        }
+      }
+    });
+
+    if (cards.length < 3) {
+      cards.push({
+        x: cursorX, y: 130, rot: -0.04,
+        sub: 'Day 1 ~ Day 30',
+        caption: '한 달의 시간을 함께 달린 기억',
+        emoji: '🗓️'
+      });
+    }
+    state.reminisceCards = cards;
+  }
+
+  function updateReminiscence(dt) {
+    state.time += dt;
+    state.reminisceTimer += dt;
+    // 속도가 서서히 느려짐
+    const slowFactor = Math.max(0.22, 1 - state.reminisceTimer / 8.5);
+    state.scroll += BASE_SPEED * 0.45 * slowFactor * dt;
+    state.runPhase += dt * (8 * slowFactor);
+
+    // 바닥 안착
+    if (state.playerY < R.GROUND_Y) {
+      state.playerY = Math.min(R.GROUND_Y, state.playerY + 300 * dt);
+    }
+    if (state.eungyeolY < R.GROUND_Y) {
+      state.eungyeolY = Math.min(R.GROUND_Y, state.eungyeolY + 300 * dt);
+    }
+
+    const cardSpeed = 185;
+    let allPassed = true;
+    for (let i = 0; i < state.reminisceCards.length; i++) {
+      state.reminisceCards[i].x -= cardSpeed * dt;
+      if (state.reminisceCards[i].x > -240) allPassed = false;
+    }
+
+    updateParticles(dt);
+
+    if (allPassed || state.reminisceTimer > 11.5) {
+      startEndingSequence();
+    }
+  }
+
+  // ===== 3가지 엔딩 시퀀스 =====
+  function startEndingSequence() {
+    state.phase = 'ending';
+    state.endingTimer = 0;
+    state.endingCardShown = false;
+    state.epilogueSeasonIndex = 0;
+    els['reminisce-skip'].classList.add('hidden');
+    els['hud-top'].classList.add('hidden');
+
+    const ending = DATA.evaluateEnding(Math.round(state.affection), Math.round(state.understanding));
+    state.ending = ending;
+
+    // 엔딩 해금 저장
+    saveData.endings[ending.id] = true;
+    saveData.runs = (saveData.runs || 0) + 1;
+    persistSave();
+    updateTitleStats();
+
+    // 엔딩별 초기 배치 & BGM
+    state.playerY = R.GROUND_Y;
+    state.eungyeolY = R.GROUND_Y;
+    state.playerBubble.timer = 0;
+    state.eungyeolBubble.timer = 0;
+
+    if (ending.id === 'strangers') {
+      Audio.setMood('ending_sad');
+      state.endPlayerX = 500;
+      state.endEungyeolX = 435;
+      state.busStopX = 415;
+    } else if (ending.id === 'friends') {
+      Audio.setMood('ending_friend');
+      state.endPlayerX = 370;
+      state.endEungyeolX = 560;
+      state.busStopX = 420;
+    } else {
+      Audio.setMood('ending_true');
+      state.endPlayerX = 460;
+      state.endEungyeolX = 500;
+    }
+  }
+
+  function updateEnding(dt) {
+    state.time += dt;
+    state.endingTimer += dt;
+    const t = state.endingTimer;
+    const id = state.ending.id;
+
+    if (id === 'strangers') {
+      // 0~1.4초: 정류장에서 마주 보고 고개 숙여 인사 -> 이후 서로 반대 방향으로 걸어감
+      if (t > 1.5) {
+        state.endEungyeolX = Math.max(-40, state.endEungyeolX - 68 * dt);
+        state.endPlayerX = Math.min(R.W + 40, state.endPlayerX + 68 * dt);
+        state.runPhase += dt * 7;
+      }
+      if (Math.random() < dt * 2.5) {
+        state.particles.push({
+          kind: 'leaf', x: Math.random() * R.W, y: -10,
+          vx: -30, vy: 45, rot: 0, color: '#c45a3b', life: 7, maxLife: 7
+        });
+      }
+    } else if (id === 'friends') {
+      // 0~1.2초: 중앙에서 만남 -> 1.2~2.2초: 하이파이브 & 말풍선 -> 이후 나란히 걸어감
+      if (t < 1.2) {
+        state.endPlayerX += (450 - state.endPlayerX) * dt * 3;
+        state.endEungyeolX += (504 - state.endEungyeolX) * dt * 3;
+        state.runPhase += dt * 7;
+      } else if (t < 2.3) {
+        if (Math.abs(t - 1.35) < dt) {
+          spawnBurst(477, R.GROUND_Y - 56, '#ffd166', 14);
+          setPlayerBubble('얼음보숭이!', 2.6, 'dialect');
+          setEungyeolBubble('두부밥!', 2.6, 'food');
+        }
+      } else {
+        state.scroll += 110 * dt;
+        state.runPhase += dt * 9;
+        if (Math.floor(t) % 3 === 0 && Math.random() < dt * 2) {
+          spawnHeartOrNote(477 + (Math.random() - 0.5) * 60, R.GROUND_Y - 75, 'note');
+        }
+      }
+    } else {
+      // 진엔딩: 노을 옥상(0~3.6초) -> 1년 뒤 봄(3.6~7.2초) -> 5년 뒤 여름(7.2~10.8초) -> 10년 뒤 겨울(10.8초~)
+      const seasons = [
+        { key: 'rooftop_sunset', label: '오늘 · 노을 진 교류관 옥상' },
+        { key: 'spring', label: '1년 뒤 · 벚꽃 흩날리는 봄길' },
+        { key: 'summer', label: '5년 뒤 · 푸르른 여름의 발걸음' },
+        { key: 'winter', label: '10년 뒤 · 첫눈 내리는 같은 내일' }
+      ];
+      const idx = Math.min(3, Math.floor(t / 3.6));
+      state.epilogueSeasonIndex = idx;
+      els['epilogue-season-banner'].textContent = seasons[idx].label;
+      els['epilogue-season-banner'].classList.remove('hidden');
+
+      if (idx === 0) {
+        if (t > 0.6 && t < 3.4) {
+          setEungyeolBubble('우리 수첩의 빈 페이지, 같이 채워요.', 1.0, 'eungyeol');
+        }
+      } else {
+        state.scroll += 95 * dt;
+        state.runPhase += dt * 8.2;
+        if (Math.random() < dt * 2.5) {
+          spawnHeartOrNote(480 + (Math.random() - 0.5) * 50, R.GROUND_Y - 72, 'heart');
+        }
+      }
+    }
+
+    if (state.playerBubble.timer > 0) state.playerBubble.timer -= dt;
+    if (state.eungyeolBubble.timer > 0) state.eungyeolBubble.timer -= dt;
+    updateParticles(dt);
+
+    // 3.2초 후 결과 카드 표시
+    if (!state.endingCardShown && t >= 3.2) {
+      state.endingCardShown = true;
+      showEndingCard();
+    }
+  }
+
+  function showEndingCard() {
+    const ending = state.ending;
+    els['ending-badge'].textContent = ending.badge;
+    els['ending-badge'].style.backgroundColor = ending.accent;
+    els['ending-title'].textContent = ending.title;
+    els['ending-quote'].textContent = `"${ending.quote}"`;
+
+    els['ending-stat-affection'].textContent = `${Math.round(state.affection)}점`;
+    els['ending-stat-understanding'].textContent = `${Math.round(state.understanding)}%`;
+    els['ending-stat-coins'].textContent = `${state.totalCoins}개`;
+    els['ending-stat-hits'].textContent = `${state.obstacleHits}회`;
+
+    // 칭호 계산
+    const titles = DATA.evaluateTitles({
+      affection: Math.round(state.affection),
+      understanding: Math.round(state.understanding),
+      coinsByCategory: state.coinsByCategory,
+      obstacleHits: state.obstacleHits,
+      ignoredEvents: state.ignoredEvents,
+      cookingPromise: state.cookingPromise,
+      awkwardCount: state.awkwardCount
+    });
+
+    els['ending-titles-list'].innerHTML = '';
+    titles.forEach((t, i) => {
+      const chip = document.createElement('div');
+      chip.className = 'title-badge' + (i === 0 ? ' primary' : '');
+      chip.innerHTML = `<span class="tb-icon">${t.icon}</span><div><div class="tb-name">${t.name}</div><div class="tb-desc">${t.desc}</div></div>`;
+      els['ending-titles-list'].appendChild(chip);
+    });
+
+    els['ending-overlay'].classList.remove('hidden');
+  }
+
+  // ===== HUD 동기화 =====
+  function updateHUD() {
+    if (!state || state.phase === 'title') return;
+    const stage = DATA.getStageForDay(state.day);
+    const dayInt = Math.min(DATA.TOTAL_DAYS, Math.floor(state.day));
+    els['hud-day-text'].textContent = `Day ${dayInt} / ${DATA.TOTAL_DAYS}`;
+    els['hud-stage-text'].textContent = `${stage.title} · ${stage.location}`;
+    const pct = clamp(((state.day - 1) / (DATA.TOTAL_DAYS - 1)) * 100, 0, 100);
+    els['hud-progress-fill'].style.width = `${pct}%`;
+
+    const aff = Math.round(state.affection);
+    const und = Math.round(state.understanding);
+    const sta = Math.round(state.stamina);
+
+    els['gauge-affection-fill'].style.width = `${aff}%`;
+    els['gauge-affection-val'].textContent = `${aff}`;
+
+    els['gauge-understanding-fill'].style.width = `${und}%`;
+    els['gauge-understanding-val'].textContent = `${und}%`;
+
+    els['gauge-stamina-fill'].style.width = `${sta}%`;
+    els['gauge-stamina-val'].textContent = `${sta}`;
+    els['stamina-box'].classList.toggle('low', sta <= 22 || state.awkwardDebuff);
+
+    // 선택 버튼 활성 상태
+    const choiceBtn = els['btn-choice'];
+    if (state.activeEvent) {
+      choiceBtn.classList.add('active');
+      choiceBtn.disabled = false;
+      const rem = clamp((state.activeEventEndDay - state.day) / state.activeEvent.windowDays, 0, 1);
+      els['choice-timer-fill'].style.width = `${rem * 100}%`;
+    } else {
+      choiceBtn.classList.remove('active');
+      choiceBtn.disabled = true;
+      els['choice-timer-fill'].style.width = '0%';
+    }
+
+    // 쿨타임 행동 버튼 3종
+    updateCooldownBtn('talk', els['btn-talk'], els['cd-talk'], state.talkLockTimer > 0);
+    updateCooldownBtn('play', els['btn-play'], els['cd-play'], false);
+    updateCooldownBtn('rest', els['btn-rest'], els['cd-rest'], false);
+
+    if (state.talkLockTimer > 0) {
+      els['lock-talk'].classList.remove('hidden');
+      els['lock-talk'].textContent = `잠김 ${state.talkLockTimer.toFixed(1)}s`;
+    } else {
+      els['lock-talk'].classList.add('hidden');
+    }
+  }
+
+  function updateCooldownBtn(key, btn, overlay, locked) {
+    const cd = state.cooldowns[key];
+    const ratio = cd.cur / cd.max;
+    overlay.style.height = `${ratio * 100}%`;
+    btn.classList.toggle('cooling', cd.cur > 0 || locked);
+  }
+
+  // ===== 렌더링 =====
+  function render() {
+    ctx.save();
+    if (state.screenShake > 0) {
+      const mag = state.screenShake * 18;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
+    const stage = DATA.getStageForDay(state.day);
+    let overrideSeason = null;
+    if (state.phase === 'ending' && state.ending && state.ending.id === 'companions') {
+      const seasonKeys = ['rooftop_sunset', 'spring', 'summer', 'winter'];
+      overrideSeason = seasonKeys[state.epilogueSeasonIndex] || 'rooftop_sunset';
+    }
+
+    R.drawBackground(ctx, stage, state.scroll, state.time, overrideSeason);
+
+    if (state.phase === 'title') {
+      // 타이틀 화면 배경 연출: 주인공과 은결이 나란히 달림
+      R.drawCharacter(ctx, {
+        x: 370, y: R.GROUND_Y, isEungyeol: false, runPhase: state.runPhase,
+        isJumping: false, expression: 'happy'
+      });
+      R.drawCharacter(ctx, {
+        x: 432, y: R.GROUND_Y, isEungyeol: true, runPhase: state.runPhase + 0.6,
+        isJumping: false, expression: 'happy'
+      });
+      ctx.restore();
+      return;
+    }
+
+    // 랜드마크 & 정류장
+    state.landmarks.forEach(lm => R.drawLandmark(ctx, lm.x, lm.label, false));
+    if (state.busStopX !== null && !(state.phase === 'ending' && state.ending.id === 'companions')) {
+      R.drawLandmark(ctx, state.busStopX, '정류장', true);
+    }
+
+    if (state.phase === 'ending') {
+      renderEndingCharacters();
+      R.drawParticles(ctx, state.particles);
+      if (state.playerBubble.timer > 0) {
+        R.drawSpeechBubble(ctx, state.endPlayerX, R.GROUND_Y - 78, state.playerBubble.text, state.playerBubble.style);
+      }
+      if (state.eungyeolBubble.timer > 0) {
+        R.drawSpeechBubble(ctx, state.endEungyeolX, R.GROUND_Y - 78, state.eungyeolBubble.text, state.eungyeolBubble.style);
+      }
+      ctx.restore();
+      return;
+    }
+
+    // 코인 & 장애물
+    state.coins.forEach(c => R.drawCoin(ctx, c, state.time));
+    state.obstacles.forEach(o => R.drawObstacle(ctx, o, state.time));
+
+    // 리은결 & 주인공 그리기 (호감도에 따라 표정과 걷기 속도 반영)
+    const eExpr = state.eungyeolExpr !== 'normal'
+      ? state.eungyeolExpr
+      : (state.affection >= 75 ? 'happy' : state.affection < 38 ? 'sad' : 'normal');
+    const pExpr = state.awkwardDebuff
+      ? 'awkward'
+      : (state.playerExpr !== 'normal' ? state.playerExpr : (state.affection >= 75 ? 'happy' : 'normal'));
+
+    const eRunPhase = state.affection < 40 ? state.runPhase * 0.58 : state.runPhase + 0.55;
+
+    R.drawCharacter(ctx, {
+      x: state.eungyeolX,
+      y: state.eungyeolY,
+      isEungyeol: true,
+      runPhase: eRunPhase,
+      isJumping: state.eungyeolY < R.GROUND_Y - 2,
+      expression: eExpr
+    });
+
+    R.drawCharacter(ctx, {
+      x: PLAYER_X,
+      y: state.playerY,
+      isEungyeol: false,
+      runPhase: state.runPhase,
+      isJumping: state.playerY < R.GROUND_Y - 2,
+      expression: pExpr,
+      hitFlash: state.hitFlash,
+      debuff: state.awkwardDebuff
+    });
+
+    // 3주차 배구 특수 모션
+    if (state.volleyballActive && state.phase === 'playing') {
+      R.drawVolleyballArc(ctx, PLAYER_X, state.playerY, state.eungyeolX, state.eungyeolY, state.time);
+    }
+
+    // 파티클 & 말풍선
+    R.drawParticles(ctx, state.particles);
+
+    const bothSpeaking = state.eungyeolBubble.timer > 0 && state.playerBubble.timer > 0;
+    if (state.eungyeolBubble.timer > 0) {
+      const eBubbleY = bothSpeaking ? state.eungyeolY - 118 : state.eungyeolY - 76;
+      R.drawSpeechBubble(ctx, state.eungyeolX, eBubbleY, state.eungyeolBubble.text, state.eungyeolBubble.style);
+    }
+    if (state.playerBubble.timer > 0) {
+      R.drawSpeechBubble(ctx, PLAYER_X, state.playerY - 78, state.playerBubble.text, state.playerBubble.style);
+    }
+
+    // 어색한 침묵 시 화면 가장자리 차가운 비네트
+    if (state.awkwardDebuff) {
+      ctx.fillStyle = 'rgba(70, 88, 112, 0.14)';
+      ctx.fillRect(0, 0, R.W, R.H);
+    }
+
+    // 주마등 오버레이
+    if (state.phase === 'reminisce') {
+      R.drawReminiscence(ctx, state);
+    }
+
+    ctx.restore();
+  }
+
+  function renderEndingCharacters() {
+    const id = state.ending.id;
+    const t = state.endingTimer;
+
+    if (id === 'strangers') {
+      const bowing = t >= 0.4 && t <= 1.35;
+      const walkingAway = t > 1.5;
+      R.drawCharacter(ctx, {
+        x: state.endEungyeolX, y: R.GROUND_Y, isEungyeol: true,
+        runPhase: walkingAway ? state.runPhase : 0,
+        isJumping: false, expression: 'sad',
+        facingLeft: walkingAway,
+        bowAngle: bowing ? 0.35 : 0
+      });
+      R.drawCharacter(ctx, {
+        x: state.endPlayerX, y: R.GROUND_Y, isEungyeol: false,
+        runPhase: walkingAway ? state.runPhase : 0,
+        isJumping: false, expression: 'awkward',
+        facingLeft: !walkingAway
+      });
+    } else if (id === 'friends') {
+      const highFive = t >= 1.2 && t < 2.25;
+      const walking = t < 1.2 || t >= 2.25;
+      R.drawCharacter(ctx, {
+        x: state.endPlayerX, y: R.GROUND_Y, isEungyeol: false,
+        runPhase: walking ? state.runPhase : 0,
+        isJumping: false, expression: 'happy',
+        raiseHand: highFive
+      });
+      R.drawCharacter(ctx, {
+        x: state.endEungyeolX, y: R.GROUND_Y, isEungyeol: true,
+        runPhase: walking ? state.runPhase + 0.5 : 0,
+        isJumping: false, expression: 'happy',
+        facingLeft: t < 2.25,
+        raiseHand: highFive
+      });
+    } else {
+      // 진엔딩: 노을 옥상에서 수첩을 펼치고 손을 맞잡고 사계절을 함께 걸음
+      const walking = state.epilogueSeasonIndex > 0;
+      R.drawCharacter(ctx, {
+        x: state.endPlayerX, y: R.GROUND_Y, isEungyeol: false,
+        runPhase: walking ? state.runPhase : 0,
+        isJumping: false, expression: 'happy',
+        holdingHand: true
+      });
+      R.drawCharacter(ctx, {
+        x: state.endEungyeolX, y: R.GROUND_Y, isEungyeol: true,
+        runPhase: walking ? state.runPhase + 0.4 : 0,
+        isJumping: false, expression: 'happy',
+        facingLeft: !walking,
+        holdingHand: true
+      });
+      // 옥상 장면에서 손에 든 문화어 수첩 표시
+      if (!walking) {
+        R.drawCoinIcon(ctx, 'notebook', 480, R.GROUND_Y - 40);
+      }
+    }
+  }
+
+  function loop(ts) {
+    const dt = (ts - lastTimestamp) / 1000;
+    lastTimestamp = ts;
+    update(dt);
+    render();
+    animFrameId = requestAnimationFrame(loop);
+  }
+
+  return { init };
+})();
+
+window.addEventListener('DOMContentLoaded', () => {
+  window.EungyeolGame.App.init();
+});
+
+  </script>
+</body>
+</html>
